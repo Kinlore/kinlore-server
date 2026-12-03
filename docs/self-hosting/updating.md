@@ -24,6 +24,7 @@ Version numbers have the form `major.minor.patch`, for example `1.2.0`. A patch 
    cd /srv/kinlore && sudo git pull
    cd kinlore-api
    sudo composer install --no-dev --optimize-autoloader --no-interaction
+   sudo npm ci && sudo npm run build
    sudo -u www-data php artisan migrate --force
    sudo -u www-data php artisan config:cache && sudo -u www-data php artisan route:cache && sudo -u www-data php artisan view:cache
    sudo systemctl restart frankenphp kinlore-queue kinlore-queue-default
@@ -31,6 +32,8 @@ Version numbers have the form `major.minor.patch`, for example `1.2.0`. A patch 
    :::
 
    `git describe --tags` shows the release that you run now.
+
+`npm ci && npm run build` builds the [web timeline](/app/web-timeline) again. In Docker, the image build does this.
 
 In Docker, the API container applies the database changes when it starts. A video conversion or an export that is running gets up to one hour to finish before the old container stops.
 
@@ -70,11 +73,24 @@ php artisan kinlore:media-dimensions
 
 It reads one small preview per photo, so it can take some minutes on a large library. The last line shows how many moments it filled and how many files it could not read. Phones get the sizes at their next sync. New uploads get their size by themselves.
 
+The server now has a read-only [web timeline](/app/web-timeline). Members sign in at `/login` with the email and password of the app.
+
+**Host install: install Node.js**
+
+The host install needs Node.js to build the web timeline. Install it once, before you run the update commands:
+
+```sh [Install Node.js]
+sudo apt install -y nodejs npm
+node --version        # must show v20.19 or newer
+```
+
+On Ubuntu 24.04 the package is too old. See [step 3 of the host install](/self-hosting/bare-metal#_3-install-and-configure).
+
 The API now runs on FrankenPHP in worker mode, in place of Caddy and PHP-FPM.
 
 **Docker**
 
-Nothing to do: run `git pull` and `docker compose up -d --build` as usual. The certificates stay, because the volumes keep their names. If you mounted `fpm-small.conf` in `docker-compose.override.yml`, remove that mount, and set `KINLORE_PHP_THREADS=4` in `.env` instead. See [Troubleshooting](/self-hosting/troubleshooting#large-photo-uploads-fail-on-a-small-server).
+Nothing to do: run `git pull` and `docker compose up -d --build` as usual. The image build also builds the web timeline. `SANCTUM_STATEFUL_DOMAINS` in `.env` no longer has an effect; you can remove it. The certificates stay, because the volumes keep their names. If you mounted `fpm-small.conf` in `docker-compose.override.yml`, remove that mount, and set `KINLORE_PHP_THREADS=4` in `.env` instead. See [Troubleshooting](/self-hosting/troubleshooting#large-photo-uploads-fail-on-a-small-server).
 
 **Host install: move to FrankenPHP**
 

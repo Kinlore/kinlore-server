@@ -136,9 +136,19 @@ You do not need to change these.
 | `APP_ENV` | The mode of the application. Keep `production`. | `production` |
 | `APP_DEBUG` | Shows error details in answers. Keep `false`: details can show private data. | `false` |
 | `CACHE_STORE` | Where the cache and the rate limits are kept: `redis` or `database`. | `redis` |
-| `SESSION_DRIVER` | Where browser sessions of the setup page are kept. | `file` |
+| `SESSION_DRIVER` | Where browser sessions are kept: the setup page and the [web timeline](#web-timeline-sessions). | `file` |
 | `QUEUE_CONNECTION` | Where background jobs wait for a worker. Keep `database`: the workers read from it. | `database` |
-| `SANCTUM_STATEFUL_DOMAINS` | Browser addresses that may sign in with a cookie. The app uses tokens, not cookies. | `localhost,localhost:8081` |
+
+## Web timeline sessions {#web-timeline-sessions}
+
+A member who signs in to the [web timeline](/app/web-timeline) gets a browser session. These variables change it. `docker-compose.yml` does not pass them, so with Docker, set them in `kinlore-api/.env` (see [How Docker passes the variables](#where-the-variables-are)). On a host install, set them in `kinlore-api/.env` as usual.
+
+| Variable | Description | Default |
+|---|---|---|
+| `SESSION_LIFETIME` | Minutes without use after which a browser session ends. "Keep me signed in" on the sign-in page keeps a member signed in for 30 days; this variable does not change that. | `120` |
+| `SESSION_SECURE_COOKIE` | `true` makes the browser send the session cookie only over HTTPS. The default follows `APP_URL`: `true` when it starts with `https://`. Keep the default. With `true`, a sign-in on a plain `http://` address does not work. | `true` when `APP_URL` starts with `https://`, else `false` |
+
+The session cookie is always `HttpOnly`, so scripts in the page cannot read it, and `SameSite=Lax`. See [Security](/self-hosting/security#web-sessions).
 
 ## Host install only
 
