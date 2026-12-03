@@ -10,7 +10,7 @@ The plan is approved. No code is written yet. Update the tracking tables on this
 |---|---|---|---|---|
 | 0 | Decisions and checks before the build | Done | | 2026-12-03 |
 | 1 | Server: sign-in, read-only URLs, filters, download | Done | opus-builder, plan owner (1.14) | 2026-12-03 |
-| 2 | Web code: ported rules, theme, build | In progress | opus-builder | |
+| 2 | Web code: ported rules, theme, build | Done | opus-builder | 2026-12-03 |
 | 3 | Web screens: header, child picker, filters, grid, age pill, look-back | Not started | | |
 | 4 | Viewer: photos, videos, details, download, moment links | Not started | | |
 | 5 | Packaging: Docker, host install, smoke test, CI | Not started | | |
@@ -152,27 +152,27 @@ Location: `kinlore-api/resources/web`. Build with opus-builder at `medium` effor
 
 | # | Task | Files | Status |
 |---|---|---|---|
-| 2.1 | Add the dependencies: `react`, `react-dom`, `typescript`, `@vitejs/plugin-react`, `hls.js`, `luxon`, `justified-rows` (`github:elyess/justified-rows#v0.1.1`), `@fontsource/nunito`, and `vitest`. Pin the versions in `package-lock.json`. | `kinlore-api/package.json`, `vite.config.js`, new `tsconfig.json` | [ ] |
-| 2.2 | Vite input `resources/web/main.tsx`. Remove the unused `resources/js/app.js`, `resources/js/bootstrap.js` and `resources/css/app.css` only if nothing uses them. | `vite.config.js` | [ ] |
-| 2.3 | Port the date and age rules: `momentDateMs`, `momentAgeLabel`, `kidAgeLabel`, the compact and long forms, pregnancy weeks, and child dates as UTC midnight. | new `resources/web/lib/date.ts`, from `kinlore-mobile/src/utils/date.ts` | [ ] |
-| 2.4 | Port the grid rules: the row settings and the month grouping with age ranges. | new `resources/web/lib/timelineSections.ts` | [ ] |
-| 2.5 | Port the child-selection rules: single and multiple modes, "Select all", "Clear", the last child, and the default child. | new `resources/web/lib/kidSelection.ts`, from `ActiveKidContext.tsx` and `KidSwitcherModal.tsx` | [ ] |
-| 2.6 | Port the theme: colours (light and dark), the 12 child colours, the contrast rule for the avatar text, spacing, radii, shadows and the type scale, as CSS variables and Tailwind theme values. | new `resources/web/theme.css`, from `styles/theme.ts`, `utils/color.ts` | [ ] |
-| 2.7 | API client: `fetch` with the cookie (`credentials: 'same-origin'`). A 401 goes to `/login`. Types for moments, kids, look-back, comments and `me`. | new `resources/web/api.ts`, types from `kinlore-mobile/src/types/api.ts` | [ ] |
-| 2.8 | Milestone images from the shared source (D14): import `resources/milestones/milestones.json` and the images directly, with no copy. The web build makes a 480 px WebP of each image (`vite-imagetools`), because the 83 PNG files are 50 MB. | `resources/web/lib/milestones.ts`, `vite.config.js` | [ ] |
-| 2.9 | **Translations (D16).** Add `i18next` and `react-i18next`. All web texts are in `resources/web/locales/en.json`, with keys by screen (`timeline.empty.title`, …). Plurals use the `_one` / `_other` keys of i18next. Dates and numbers take the language from i18next (Luxon `setLocale`, `Intl`). Add the ESLint rule `i18next/no-literal-string` for JSX, so a hard-coded text fails the check. The Blade pages (`/login`, `/timeline`) use `__()` with `lang/en/web.php`. | `resources/web/i18n.ts`, `resources/web/locales/en.json`, `eslint.config.js`, `lang/en/web.php` | [ ] |
-| 2.10 | **Family date helper (D15).** One module gives the family time zone and today's date: `familyZone()` and `familyToday()`. It reads a mode from the page: `browser` now; `server` (a zone that the server sends) and `admin` (a zone in a family setting) later. Month grouping, the look-back date, ages at a date and date texts all go through it. No other file calls `new Date()` or `DateTime.local()` for a family date. | `resources/web/lib/familyTime.ts`, `resources/views/timeline.blade.php` (sends the mode) | [ ] |
+| 2.1 | Add the dependencies: `react`, `react-dom`, `typescript`, `@vitejs/plugin-react`, `hls.js`, `luxon`, `justified-rows` (`github:elyess/justified-rows#v0.1.1`), `@fontsource/nunito`, and `vitest`. Pin the versions in `package-lock.json`. | `kinlore-api/package.json`, `vite.config.js`, new `tsconfig.json` | [x] |
+| 2.2 | Vite input `resources/web/main.tsx`. Remove the unused `resources/js/app.js`, `resources/js/bootstrap.js` and `resources/css/app.css` only if nothing uses them. | `vite.config.js` | [x] |
+| 2.3 | Port the date and age rules: `momentDateMs`, `momentAgeLabel`, `kidAgeLabel`, the compact and long forms, pregnancy weeks, and child dates as UTC midnight. | new `resources/web/lib/date.ts`, from `kinlore-mobile/src/utils/date.ts` | [x] |
+| 2.4 | Port the grid rules: the row settings and the month grouping with age ranges. | new `resources/web/lib/timelineSections.ts` | [x] |
+| 2.5 | Port the child-selection rules: single and multiple modes, "Select all", "Clear", the last child, and the default child. | new `resources/web/lib/kidSelection.ts`, from `ActiveKidContext.tsx` and `KidSwitcherModal.tsx` | [x] |
+| 2.6 | Port the theme: colours (light and dark), the 12 child colours, the contrast rule for the avatar text, spacing, radii, shadows and the type scale, as CSS variables and Tailwind theme values. | new `resources/web/theme.css`, from `styles/theme.ts`, `utils/color.ts` | [x] |
+| 2.7 | API client: `fetch` with the cookie (`credentials: 'same-origin'`). A 401 goes to `/login`. Types for moments, kids, look-back, comments and `me`. | new `resources/web/api.ts`, types from `kinlore-mobile/src/types/api.ts` | [x] |
+| 2.8 | Milestone images from the shared source (D14): import `resources/milestones/milestones.json` and the images directly, with no copy. The web build makes a 480 px WebP of each image (`vite-imagetools`), because the 83 PNG files are 50 MB. | `resources/web/lib/milestones.ts`, `vite.config.js` | [x] |
+| 2.9 | **Translations (D16).** Add `i18next` and `react-i18next`. All web texts are in `resources/web/locales/en.json`, with keys by screen (`timeline.empty.title`, …). Plurals use the `_one` / `_other` keys of i18next. Dates and numbers take the language from i18next (Luxon `setLocale`, `Intl`). Add the ESLint rule `i18next/no-literal-string` for JSX, so a hard-coded text fails the check. The Blade pages (`/login`, `/timeline`) use `__()` with `lang/en/web.php`. | `resources/web/i18n.ts`, `resources/web/locales/en.json`, `eslint.config.js`, `lang/en/web.php` | [x] |
+| 2.10 | **Family date helper (D15).** One module gives the family time zone and today's date: `familyZone()` and `familyToday()`. It reads a mode from the page: `browser` now; `server` (a zone that the server sends) and `admin` (a zone in a family setting) later. Month grouping, the look-back date, ages at a date and date texts all go through it. No other file calls `new Date()` or `DateTime.local()` for a family date. | `resources/web/lib/familyTime.ts`, `resources/views/timeline.blade.php` (sends the mode) | [x] |
 
 Tests for phase 2 (Vitest, `npm test` in `kinlore-api`):
 
 | # | Test | Status |
 |---|---|---|
-| T2.1 | The age labels: a table of inputs and expected texts, worked out by hand from `kinlore-mobile/src/utils/date.ts`. Include newborn, days only, months and days, years, before the birth with a due date, and no date. The app has no tests, so this table is the reference for both. | [ ] |
-| T2.2 | The month grouping: order, one header per month, the age range with one child, no range with several children, and a month across a change to or from summer time. | [ ] |
-| T2.3 | The child selection: "Select all", "Clear", and the last child that cannot be cleared. | [ ] |
-| T2.4 | `npm run build` passes, and `tsc --noEmit` reports no errors. | [ ] |
-| T2.5 | Translations: every key that the code uses exists in `en.json`, and `en.json` has no unused keys. The ESLint check passes, with no hard-coded text in JSX. | [ ] |
-| T2.6 | Family date helper: with the zone set to `Pacific/Auckland` and to `America/Los_Angeles`, at the same moment in time, `familyToday()`, the month keys and the look-back date differ as they must. This proves that a later switch of the zone needs no other change. | [ ] |
+| T2.1 | The age labels: a table of inputs and expected texts, worked out by hand from `kinlore-mobile/src/utils/date.ts`. Include newborn, days only, months and days, years, before the birth with a due date, and no date. The app has no tests, so this table is the reference for both. | [x] |
+| T2.2 | The month grouping: order, one header per month, the age range with one child, no range with several children, and a month across a change to or from summer time. | [x] |
+| T2.3 | The child selection: "Select all", "Clear", and the last child that cannot be cleared. | [x] |
+| T2.4 | `npm run build` passes, and `tsc --noEmit` reports no errors. | [x] |
+| T2.5 | Translations: every key that the code uses exists in `en.json`, and `en.json` has no unused keys. The ESLint check passes, with no hard-coded text in JSX. | [x] |
+| T2.6 | Family date helper: with the zone set to `Pacific/Auckland` and to `America/Los_Angeles`, at the same moment in time, `familyToday()`, the month keys and the look-back date differ as they must. This proves that a later switch of the zone needs no other change. | [x] |
 
 ## Phase 3: Web screens
 
@@ -306,6 +306,7 @@ Add a row for each blocker or question that comes up during the work.
 | Date | Change |
 |---|---|
 | 2026-12-03 | Plan written and approved. Phase 0 done. |
+| 2026-12-03 | Phase 2 done: 59 Vitest tests, lint, type check and build pass. The 25 age cases of T2.1 give the same texts in the app's `utils/date.ts`. `@vitejs/plugin-react` is pinned to 5 and `vite-imagetools` to 10, because their newest versions need Vite 8. The date lint rule also blocks `Date.now()` and the Luxon parsers outside `familyTime.ts`. |
 | 2026-12-03 | Phase 1 done: 284 PHP tests pass. Extra changes: Sanctum's cookie mode is off on `/api` (Bearer tokens only, test T1.2), `/timeline` also checks the session version, and two descriptions in `openapi.yaml` are quoted so that a strict YAML parser reads the file. |
 | 2026-12-03 | Decision D17 added: the Kinlore icon as the favicon of every web page. New task 1.14 and test T1.13. |
 | 2026-12-03 | Decisions D9–D16 added after the first review: every member, web sessions ended by command, resumable downloads, Node in the build, the shared sign-in limit, one milestone source, a family date helper, and translations from the start. New tasks 1.11–1.13, 2.9–2.10, 5.5, 6.8–6.9, phase M, and tests T1.10–T1.12 and T2.5–T2.6. |
