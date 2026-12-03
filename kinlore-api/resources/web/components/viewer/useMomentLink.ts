@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useState } from 'react';
+
 /**
  * The moment link of the address, /timeline?m=<id> (phase 4, task 4.8).
  * - `momentId`: the id in the address, or null.
@@ -12,5 +14,49 @@ export type MomentLink = {
     close: () => void;
 };
 
-// Placeholder until phase 4.
-export const useMomentLink = (): MomentLink => ({ momentId: null, open: () => {}, move: () => {}, close: () => {} });
+// Marks the history entry that open() added, so close() knows it can go back to the entry before it.
+const MARK = 'kinloreViewer';
+
+const readId = (): string | null => new URLSearchParams(window.location.search).get('m');
+
+const addressWith = (momentId: string | null): string => {
+    const url = new URL(window.location.href);
+    if (momentId) url.searchParams.set('m', momentId);
+    else url.searchParams.delete('m');
+    return url.pathname + url.search + url.hash;
+};
+
+const currentState = (): Record<string, unknown> =>
+    typeof window.history.state === 'object' && window.history.state !== null ? (window.history.state as Record<string, unknown>) : {};
+
+/** Reads ?m=<id> from the address on load and on back/forward (popstate), and writes it with the history API. */
+export const useMomentLink = (): MomentLink => {
+    const [momentId, setMomentId] = useState(readId);
+
+    useEffect(() => {
+        const onPopState = () => setMomentId(readId());
+        window.addEventListener('popstate', onPopState);
+        return () => window.removeEventListener('popstate', onPopState);
+    }, []);
+
+    const open = useCallback((id: string) => {
+        const state = currentState();
+        if (state[MARK]) window.history.replaceState(state, '', addressWith(id));
+        else window.history.pushState({ ...state, [MARK]: true }, '', addressWith(id));
+        setMomentId(id);
+    }, []);
+
+    const move = useCallback((id: string) => {
+        window.history.replaceState(window.history.state, '', addressWith(id));
+        setMomentId(id);
+    }, []);
+
+    const close = useCallback(() => {
+        // A shared link has no entry of ours before it: remove ?m in place instead of leaving the site.
+        if (currentState()[MARK]) window.history.back();
+        else window.history.replaceState(window.history.state, '', addressWith(null));
+        setMomentId(null);
+    }, []);
+
+    return { momentId, open, move, close };
+};
