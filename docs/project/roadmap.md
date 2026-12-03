@@ -22,6 +22,6 @@ Open items, most useful first.
 2. Notifications: push and email for new moments and comments, and a daily digest.
 3. A date-range filter in the app. The API has it.
 4. Tag one moment to several children, and access per child for each member.
-5. A web app for viewing, and for upload from a desktop computer.
+5. A web app for viewing: a read-only web timeline is planned, see [Web timeline: action plan](/project/web-timeline-plan). Upload from a desktop computer comes later.
 6. Uploads that continue on Android after the system stops the app in the background. iOS does this; on Android the upload starts again when the app opens.
 7. Smaller items: look-back in the time zone of the family, a "Change password" item for every member, and cleanup of expired invitations.
