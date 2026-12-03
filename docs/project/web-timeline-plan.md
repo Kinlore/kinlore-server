@@ -16,7 +16,7 @@ The plan is approved and built on the branch `feat/web-timeline`. Phases 0 to 6 
 | 5 | Packaging: Docker, host install, smoke test, CI | Done | plan owner | 2026-12-03 |
 | 6 | Documentation | Done | opus-builder | 2026-12-03 |
 | 7 | Final check and release | Done: pull request #7 | plan owner | 2026-12-03 |
-| M | Mobile app: milestones from the shared file (repository `kinlore-mobile`) | Not started | | |
+| M | Mobile app: milestones from the shared file (repository `kinlore-mobile`) | Done: Kinlore/kinlore-mobile#5 | plan owner | 2026-12-03 |
 
 Status values: `Not started`, `In progress`, `Blocked`, `In review`, `Done`. Write a blocker in [Open issues](#open-issues).
 
@@ -261,9 +261,9 @@ Location: the repository `kinlore-mobile`. Build with opus-builder at `medium` e
 
 | # | Task | Files | Status |
 |---|---|---|---|
-| M.1 | A script copies `milestones.json` and the images from a `kinlore-server` checkout or from a given tag on GitHub, and writes the image map that React Native needs (static `require` calls). | new `scripts/sync-milestones.mjs`, new `src/data/milestoneImages.generated.ts` | [ ] |
-| M.2 | Rename the folder `assets/milstones/` to `assets/milestones/`, and use the generated map in `src/data/milestones.ts`. | `assets/`, `src/data/milestones.ts` | [ ] |
-| M.3 | `node scripts/sync-milestones.mjs --check` fails when the app's copy differs from the server's `main`. Run it in the app's CI. | `scripts/sync-milestones.mjs`, the app's CI workflow | [ ] |
+| M.1 | A script copies `milestones.json` and the images from a `kinlore-server` checkout or from a given tag on GitHub, and writes the image map that React Native needs (static `require` calls). | new `scripts/sync-milestones.mjs`, new `src/data/milestoneImages.generated.ts` | [x] |
+| M.2 | Rename the folder `assets/milstones/` to `assets/milestones/`, and use the generated map in `src/data/milestones.ts`. | `assets/`, `src/data/milestones.ts` | [x] |
+| M.3 | `node scripts/sync-milestones.mjs --check` fails when the app's copy differs from the server's `main`. Run it in the app's CI. | `scripts/sync-milestones.mjs`, the app's CI workflow | [x] |
 
 Done means: the app shows the same 83 milestone images as before, and `--check` passes.
 
@@ -304,15 +304,16 @@ Add a row for each blocker or question that comes up during the work.
 | Date | Issue | Phase | Owner | Resolution |
 |---|---|---|---|---|
 | 2026-12-03 | Web sessions are not in the app's list of signed-in devices. | 1 | | Accepted (D10). The admin ends them with `kinlore:end-web-sessions`. A list in the app may come later. |
-| 2026-12-03 | The milestone list and images exist in two repositories. | 1, M | | Decided (D14). Done when task 1.13 and phase M are done. |
+| 2026-12-03 | The milestone list and images exist in two repositories. | 1, M | | Done (D14): task 1.13 here, phase M in Kinlore/kinlore-mobile#5. |
 | 2026-12-03 | The family time zone comes only from the browser. | 2 | | Done (D20): the server sends the host's zone, and the web helper of task 2.10 uses it. |
-| 2026-12-03 | `kinlore-mobile` has no test files. The web ports the age and grid rules without tests to copy. Not a blocker: T2.1 and T2.2 set the expected results. | 2 | | Open: add the same tables to the app later. |
+| 2026-12-03 | `kinlore-mobile` has no test files. Correction: it has self-checks (`*.selfcheck.ts`, run by `npm test`), which the first search missed. The web ports the age and grid rules without tests to copy. Not a blocker: T2.1 and T2.2 set the expected results. | 2 | | Open: add the same tables to the app later. |
 
 ## Change log of this plan
 
 | Date | Change |
 |---|---|
 | 2026-12-03 | Plan written and approved. Phase 0 done. |
+| 2026-12-03 | Pull request #7 merged. Phase M done in Kinlore/kinlore-mobile#5 (merged): `assets/milestones/`, `npm run milestones:sync`, and a CI check (`npm run milestones:check`) against kinlore-server `main`. The CI `web` job needed one fix: Vitest runs without the Laravel Vite plugin, which refuses a dev server when `CI` is set. |
 | 2026-12-03 | 7.5 done: pull request #7 (https://github.com/Kinlore/kinlore-server/pull/7). Phase M follows in `kinlore-mobile`. |
 | 2026-12-03 | D20 done: `App\Support\FamilyTime` finds the host zone (TZ, then the mounted host file, the `/etc/localtime` link, `/etc/timezone`, a file match by bytes or by rule, then UTC). 297 PHP tests pass, with 8 new ones. Checked on macOS: a host install reads `Europe/Brussels`; Docker with the mount reads `Europe/Brussels`; `TZ` wins; without the mount it is UTC. The host-install test changes the Debian zone and checks it. Windows is not tested: there `TZ` is the documented way. |
 | 2026-12-03 | 7.4 done: 289 PHP tests, 107 Vitest tests, lint, type check, the Docker smoke test (76 of 76) and the host-install test (all steps, 76 of 76 through FrankenPHP and nginx) pass. On Docker, `KINLORE_WEB_TIMELINE=false` gives 404 on `/login`, `/timeline` and `/web/api` while the API works. |
