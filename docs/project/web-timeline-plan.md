@@ -41,6 +41,7 @@ D1–D8 were approved on 2026-12-03. D9–D16 were decided on 2026-12-03, after 
 | D13 | The web sign-in shares the sign-in limit of the app: 5 tries per minute per IP address. | It guards against password guessing. Normal use rarely reaches it. |
 | D14 | One shared milestone source: `kinlore-api/resources/milestones/` holds `milestones.json` and one image per milestone. The server seeder, the web and the mobile app all use it. A change happens only there, and the app copies the file and the images. | Today the list and the images live in two repositories and can drift apart. |
 | D15 | Look-back and all "today" dates use the browser's date for now. All date code goes through one helper, so the family time zone can later come from the server or from an admin setting. | Approved. The switch must be one change in one place. |
+| D17 | The web pages use the Kinlore icon as their favicon: the timeline, the sign-in page, and the existing home, setup and invite pages. The source is `assets/brand/kinlore-logo.svg`. | Decided on 2026-12-03. Today `public/favicon.ico` is an empty file, so the pages have no icon. |
 | D16 | The web is in English, but every text goes through a translation library from the start: `i18next` with `react-i18next` in the web, and Laravel's `__()` in the Blade pages. | Adding a language later must not need a sweep through all the code. |
 
 ## Checks done before the build
@@ -98,6 +99,7 @@ Every row must be true on the web before phase 7. The "Mobile source" column nam
 | Download (web only) | The button is shown for a photo or a video when `permissions.download` is true. It downloads `original` with its original file name. A broken download can resume. | none: new | [ ] |
 | Moment link (web only) | `/timeline?m=<id>` opens the viewer on that moment. The back button closes the viewer. | none: new | [ ] |
 | Texts | Every visible text comes from the translation files, in English. Dates and numbers use the language of the translation (`Intl` and Luxon). | none: new (D16) | [ ] |
+| Favicon (web only) | The Kinlore icon in the browser tab and on a phone's home screen. | `assets/brand/kinlore-logo.svg` (D17) | [ ] |
 | Theme | Light and dark follow the system. Primary `#D4664E` (dark `#E27C65`), background `#FAF7F2` (dark `#141210`), text `#241E1A`. Story, growth and milestone accent colours, the 12 child colours, spacing 4/8/16/24/32/48, radii and shadows. Nunito 400/600/700/800 from a local font package. | `styles/theme.ts`, `styles/unistyles.ts` | [ ] |
 | Accessibility | Every tile has a label. Every control works with the keyboard and has a visible focus. The viewer keeps the focus inside it while it is open. | `TimelineItems.tsx` | [ ] |
 
@@ -121,6 +123,7 @@ Location: `kinlore-api`. Build with opus-builder at `high` effort, because this 
 | 1.10 | OpenAPI: add `kid_ids`, `download`, the range headers and the 206 and 416 answers. `OpenApiRoutesTest` must still pass. | `kinlore-api/openapi.yaml` | [ ] |
 | 1.11 | **Resumable downloads (D11)** on `file/original`, for `/api` and `/web/api`. Send `Accept-Ranges: bytes`, an `ETag` (moment id, file size and `updated_at`) and `Last-Modified`. A single `Range: bytes=a-b`, `a-` or `-n` gives `206` with `Content-Range`. A range outside the file gives `416`. `If-Range` with an old `ETag` gives the whole file. Several ranges in one request give the whole file. Local disk: `fseek` on the stream. S3 storage: a `GetObject` with the `Range` header. | `MomentService::serveFile`, `MomentController::serveFile`, `FileStorageService` | [ ] |
 | 1.12 | **End web sessions from the command line (D10).** Add a column `users.web_session_version` (integer, default 0). Sign-in stores the value in the session. A middleware signs the user out when the stored value differs from the column. A new command, `php artisan kinlore:end-web-sessions {email} {--all}`, adds 1 to the value and changes the `remember_token`, so "Keep me signed in" cookies stop working too. The app's Bearer tokens do not change. | new migration, `app/Models/User.php`, new `app/Http/Middleware/EnsureWebSessionCurrent.php`, new `app/Console/Commands/EndWebSessions.php`, the routes of 1.3 | [ ] |
+| 1.14 | **Favicon (D17).** Make the icon set from `assets/brand/kinlore-logo.svg` once, and commit the results in `kinlore-api/public/`: `favicon.svg` (a copy of the SVG), `favicon.ico` (16 and 32 px; it replaces the empty file), and `apple-touch-icon.png` (180 px). Add the three `<link>` tags (`icon` SVG, `icon` ICO with `sizes="32x32"`, `apple-touch-icon`) to every page: `layouts/page.blade.php`, `invite.blade.php`, `login.blade.php` and `timeline.blade.php`. The plan owner does this task after the other phase 1 tasks, because it edits the same views. | `kinlore-api/public/`, `kinlore-api/resources/views/` | [ ] |
 | 1.13 | **Shared milestone source (D14).** Move `database/seeders/milestones.json` to `resources/milestones/milestones.json`, and add the 83 images as `resources/milestones/images/<id>.png`, from `kinlore-mobile/assets/milstones/`. The JSON keeps its structure (`storyMilestones` → `stageKey`, `stageLabel`, `milestones`). The seeder reads the new path. | `database/seeders/MilestoneSeeder.php`, `resources/milestones/` | [ ] |
 
 Tests for phase 1 (PHPUnit, in `kinlore-api/tests/Feature`):
@@ -138,6 +141,7 @@ Tests for phase 1 (PHPUnit, in `kinlore-api/tests/Feature`):
 | T1.9 | The CSP header holds `worker-src 'self' blob:`. | [ ] |
 | T1.10 | Ranges on the local disk and on S3 storage (with a fake S3 client): `bytes=0-99` gives 206 and 100 bytes, `bytes=-10` gives the last 10 bytes, `bytes=100-` gives the rest, a range past the end gives 416, an old `If-Range` gives 200 with the whole file, and two ranges give 200. The two parts together equal the file. The `download` permission still applies. | [ ] |
 | T1.11 | `kinlore:end-web-sessions` for one member: their next web request gets 401, their remember cookie no longer signs in, another member stays signed in, and their Bearer token still works. With `--all`: every web session ends. An unknown email gives an error. | [ ] |
+| T1.13 | Favicon: `GET /favicon.ico`, `/favicon.svg` and `/apple-touch-icon.png` answer 200 with a body that is not empty. `/`, `/setup`, `/login` and `/timeline` hold the three `<link>` tags. | [ ] |
 | T1.12 | Milestones: every id in `milestones.json` has an image, every image has an id, and the seeder fills all 83 milestones from the new path. | [ ] |
 
 Done means: all of T1.x pass, the full `php artisan test` passes, and `vendor/bin/pint --test` passes.
@@ -302,4 +306,5 @@ Add a row for each blocker or question that comes up during the work.
 | Date | Change |
 |---|---|
 | 2026-12-03 | Plan written and approved. Phase 0 done. |
+| 2026-12-03 | Decision D17 added: the Kinlore icon as the favicon of every web page. New task 1.14 and test T1.13. |
 | 2026-12-03 | Decisions D9–D16 added after the first review: every member, web sessions ended by command, resumable downloads, Node in the build, the shared sign-in limit, one milestone source, a family date helper, and translations from the start. New tasks 1.11–1.13, 2.9–2.10, 5.5, 6.8–6.9, phase M, and tests T1.10–T1.12 and T2.5–T2.6. |
