@@ -41,8 +41,8 @@ D1–D8 were approved on 2026-12-03. D9–D16 were decided on 2026-12-03, after 
 | D13 | The web sign-in shares the sign-in limit of the app: 5 tries per minute per IP address. | It guards against password guessing. Normal use rarely reaches it. |
 | D14 | One shared milestone source: `kinlore-api/resources/milestones/` holds `milestones.json` and one image per milestone. The server seeder, the web and the mobile app all use it. A change happens only there, and the app copies the file and the images. | Today the list and the images live in two repositories and can drift apart. |
 | D15 | Look-back and all "today" dates use the browser's date for now. All date code goes through one helper, so the family time zone can later come from the server or from an admin setting. | Approved. The switch must be one change in one place. |
-| D17 | The web pages use the Kinlore icon as their favicon: the timeline, the sign-in page, and the existing home, setup and invite pages. The source is `assets/brand/kinlore-logo.svg`. | Decided on 2026-12-03. Today `public/favicon.ico` is an empty file, so the pages have no icon. |
 | D16 | The web is in English, but every text goes through a translation library from the start: `i18next` with `react-i18next` in the web, and Laravel's `__()` in the Blade pages. | Adding a language later must not need a sweep through all the code. |
+| D17 | The web pages use the Kinlore icon as their favicon: the timeline, the sign-in page, and the existing home, setup and invite pages. The source is `assets/brand/kinlore-logo.svg`. | Decided on 2026-12-03. Today `public/favicon.ico` is an empty file, so the pages have no icon. |
 
 ## Checks done before the build
 
