@@ -159,6 +159,43 @@ if [ -n "$URL" ] && curl -s -o "$WORK/e.zip" "$URL" && unzip -l "$WORK/e.zip" > 
 else bad "export download" "$URL"; fi
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$API/v1/exports/$EXP/download")" = "403" ] && ok "unsigned export download refused" || bad "unsigned export download refused"
 
+echo "== Web timeline (browser session, read-only)"
+JAR="$WORK/jar"
+# web <method> <path> [curl args...] -> status code; the body is in $WORK/wb, the headers in $WORK/wh
+web() { local m="$1" p="$2"; shift 2; curl -s -b "$JAR" -c "$JAR" -o "$WORK/wb" -D "$WORK/wh" -w '%{http_code}' -X "$m" "$@" "$BASE$p"; }
+csrf() { grep -o 'name="_token" value="[^"]*"' "$WORK/wb" | head -1 | sed 's/.*value="//; s/"$//'; }
+[ "$(web GET /timeline)" = "302" ] && grep -qi '^location: .*/login' "$WORK/wh" && ok "timeline without session goes to /login" || bad "timeline without session goes to /login" "$(head -3 "$WORK/wh")"
+[ "$(web GET /web/api/v1/kids -H 'Accept: application/json')" = "401" ] && ok "web data without session is 401" || bad "web data without session is 401"
+web GET /login >/dev/null; TOKEN=$(csrf)
+c=$(web POST /login --data-urlencode "_token=$TOKEN" --data-urlencode "email=$EMAIL" --data-urlencode "password=$PASSWORD")
+[ "$c" = "302" ] && grep -qi '^location: .*/timeline' "$WORK/wh" && ok "web sign-in" || bad "web sign-in" "status=$c"
+c=$(web GET /timeline); [ "$c" = "200" ] && grep -q '__KINLORE__' "$WORK/wb" && grep -q '/build/assets/' "$WORK/wb" && ok "timeline page with the built web code" || bad "timeline page with the built web code" "status=$c"
+grep -q 'rel="icon"' "$WORK/wb" && ok "timeline page has the favicon" || bad "timeline page has the favicon"
+ASSET=$(grep -o '/build/assets/[^"]*\.js' "$WORK/wb" | head -1)
+[ -n "$ASSET" ] && [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE$ASSET")" = "200" ] && ok "web code is served" || bad "web code is served" "$ASSET"
+# The page writes its settings with Js::from, so the quotes around the token are \u0022
+TOKEN=$(grep -o 'csrfToken\\u0022:\\u0022[A-Za-z0-9]*' "$WORK/wb" | head -1 | sed 's/.*u0022//')
+[ -n "$TOKEN" ] && ok "timeline page has the CSRF token" || bad "timeline page has the CSRF token"
+c=$(web GET "/web/api/v1/moments?kid_ids=$KID,$OKID&per_page=100" -H 'Accept: application/json')
+check "moments of two children with kid_ids" '(.data|map(.id)|index("'"$PHOTO"'"))!=null and (.data|map(.id)|index("'"$OMOM"'"))!=null' "$(cat "$WORK/wb")"
+[ "$(web GET "/web/api/v1/moments/$PHOTO/file/thumbnail")" = "200" ] && ok "web thumbnail" || bad "web thumbnail"
+c=$(web GET "/web/api/v1/moments/$PHOTO/file/original?download=1"); cp "$WORK/wb" "$WORK/orig"
+SIZE=$(wc -c < "$WORK/orig" | tr -d ' ')
+[ "$c" = "200" ] && grep -qi '^content-disposition: attachment' "$WORK/wh" && grep -qi '^accept-ranges: bytes' "$WORK/wh" && ok "download original as an attachment" || bad "download original as an attachment" "status=$c $(grep -i 'content-disposition\|accept-ranges' "$WORK/wh")"
+c=$(web GET "/web/api/v1/moments/$PHOTO/file/original?download=1" -r 0-99)
+[ "$c" = "206" ] && [ "$(wc -c < "$WORK/wb" | tr -d ' ')" = "100" ] && grep -qi "^content-range: bytes 0-99/$SIZE" "$WORK/wh" && ok "range request gives 206" || bad "range request gives 206" "status=$c"
+[ "$(web GET "/web/api/v1/moments/$PHOTO/file/original" -r "$SIZE-")" = "416" ] && ok "range past the end gives 416" || bad "range past the end gives 416"
+# Resume: the first half, then the rest with curl -C -
+curl -s -b "$JAR" -r 0-$(( SIZE / 2 - 1 )) -o "$WORK/part" "$BASE/web/api/v1/moments/$PHOTO/file/original?download=1"
+curl -s -b "$JAR" -C - -o "$WORK/part" "$BASE/web/api/v1/moments/$PHOTO/file/original?download=1"
+cmp -s "$WORK/part" "$WORK/orig" && ok "stopped download resumes" || bad "stopped download resumes" "$(wc -c < "$WORK/part") of $SIZE bytes"
+c=$(web POST /web/api/v1/moments -H 'Accept: application/json' -H "X-CSRF-TOKEN: $TOKEN" -d 'moment_type=story')
+[ "$c" = "405" ] && ok "web cannot write (405)" || bad "web cannot write (405)" "status=$c"
+c=$(web POST /api/v1/moments -H 'Accept: application/json' -H "X-CSRF-TOKEN: $TOKEN" -d 'moment_type=story')
+[ "$c" = "401" ] && ok "browser session cannot write to the app API (401)" || bad "browser session cannot write to the app API (401)" "status=$c"
+c=$(web POST /logout --data-urlencode "_token=$TOKEN"); [ "$c" = "302" ] && ok "web sign-out" || bad "web sign-out" "status=$c"
+[ "$(web GET /web/api/v1/kids -H 'Accept: application/json')" = "401" ] && ok "signed out session is 401" || bad "signed out session is 401"
+
 echo "== Member removal keeps data"
 r=$(req DELETE "/v1/members/$FAMID" "$ADMIN"); [ "${r%% *}" -lt 300 ] && ok "remove member" || bad "remove member" "$r"
 r=$(req GET "/v1/moments/$GSTORY" "$ADMIN"); check "removed member's moment kept" '.data.user_id==null' "$(body "$r")"

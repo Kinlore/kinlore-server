@@ -1,3 +1,13 @@
+# Web timeline: Vite builds the browser code into public/build. The final image has no Node.
+FROM node:22-trixie-slim AS web
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY vite.config.js tsconfig.json ./
+COPY resources/web ./resources/web
+COPY resources/milestones ./resources/milestones
+RUN npm run build
+
 # FrankenPHP (Caddy with PHP built in) runs Laravel in worker mode; supervisord adds the queue workers.
 # Official image, Debian variant: FrankenPHP recommends glibc over Alpine's musl for PHP threads.
 FROM dunglas/frankenphp:1-php8.5-trixie
@@ -56,6 +66,9 @@ RUN chmod +x /entrypoint.sh
 
 # Copy application files
 COPY . .
+# The built web code; the milestone PNG files were only its input (the seeder needs only milestones.json)
+COPY --from=web /app/public/build ./public/build
+RUN rm -rf resources/milestones/images
 
 # Install PHP dependencies
 RUN /usr/bin/composer install --no-dev --optimize-autoloader --no-interaction

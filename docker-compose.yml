@@ -149,9 +149,6 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: null
 
-      # Sanctum
-      SANCTUM_STATEFUL_DOMAINS: ${SANCTUM_STATEFUL_DOMAINS:-localhost,localhost:8081}
-
       # Logging
       LOG_CHANNEL: ${LOG_CHANNEL:-stack}
       # One file per day in storage/logs, kept 14 days (LOG_DAILY_DAYS)

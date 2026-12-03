@@ -37,7 +37,7 @@ apt-get install -y -qq procps >/dev/null   # test only: pkill and pgrep stand in
 step "2. Code and data folders"
 mkdir -p /srv/kinlore && cp -a /src/. /srv/kinlore/
 # The copy stands in for "git clone": drop what a clone does not have
-cd /srv/kinlore/kinlore-api && rm -rf vendor .env bootstrap/cache/*.php storage/logs/*.log storage/framework/cache/data/* && cd /
+cd /srv/kinlore/kinlore-api && rm -rf vendor node_modules public/build .env bootstrap/cache/*.php storage/logs/*.log storage/framework/cache/data/* && cd /
 mkdir -p /var/lib/kinlore/media
 touch /var/lib/kinlore/database.sqlite
 chown -R www-data:www-data /var/lib/kinlore
@@ -45,6 +45,9 @@ chown -R www-data:www-data /var/lib/kinlore
 step "3. Install and configure"
 cd /srv/kinlore/kinlore-api
 composer install --no-dev --optimize-autoloader --no-interaction --quiet
+# The web timeline: Node builds the browser code into public/build (Debian 13 has Node 20.19)
+apt-get install -y -qq nodejs npm >/dev/null
+npm ci --no-audit --no-fund --loglevel=error && npm run build >/dev/null && test -s public/build/manifest.json && echo "web code built"
 cp ../deploy/bare-metal/env.example .env
 php artisan key:generate --force
 sed -i 's#^APP_URL=.*#APP_URL=http://localhost#' .env
@@ -174,8 +177,18 @@ runtime_user php artisan kinlore:reset-password "$SEED_USER_EMAIL" --password='B
 runtime_user php artisan queue:failed | tail -2
 runtime_user php artisan seaweedfs:test >/dev/null && echo "storage check ok"
 
+step "12a. End web sessions from the command line"
+J=/tmp/web-jar
+WT=$(curl -fsS -c $J -b $J http://localhost/login | grep -o 'name="_token" value="[^"]*"' | sed 's/.*value="//; s/"$//')
+curl -s -o /dev/null -c $J -b $J --data-urlencode "_token=$WT" --data-urlencode "email=$SEED_USER_EMAIL" --data-urlencode 'password=BareMetal-67890' http://localhost/login
+test "$(curl -s -o /dev/null -w '%{http_code}' -b $J -H 'Accept: application/json' http://localhost/web/api/v1/kids)" = 200
+runtime_user php artisan kinlore:end-web-sessions "$SEED_USER_EMAIL" | tail -1
+test "$(curl -s -o /dev/null -w '%{http_code}' -b $J -H 'Accept: application/json' http://localhost/web/api/v1/kids)" = 401
+echo "the web session ended"; rm -f $J
+
 step "12b. Update commands (all but 'git pull')"
 composer install --no-dev --optimize-autoloader --no-interaction --quiet
+npm ci --no-audit --no-fund --loglevel=error && npm run build >/dev/null
 runtime_user php artisan migrate --force | tail -1
 runtime_user php artisan config:cache >/dev/null && runtime_user php artisan route:cache >/dev/null && runtime_user php artisan view:cache >/dev/null
 # The guide's "systemctl restart frankenphp": the worker keeps the code in memory

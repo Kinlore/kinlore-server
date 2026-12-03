@@ -29,6 +29,25 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test
 
+  # The web timeline code (resources/web): Vitest, lint, type check and the Vite build
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kinlore-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kinlore-api/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
   # The Docker stack of docs/self-hosting/docker.md, in both web server modes
   docker:
     runs-on: ubuntu-latest

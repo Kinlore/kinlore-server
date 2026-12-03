@@ -228,7 +228,7 @@ Build with opus-builder at `medium` effort. This phase depends on phases 1, 3 an
 |---|---|---|---|
 | 6.1 | A new page, "Web timeline": how to sign in, what the web can and cannot do, downloads and permissions, signing out, and the session length. Add it to the app guide in the sidebar. | new `docs/app/web-timeline.md`, `docs/.vitepress/config.ts` | [ ] |
 | 6.2 | API rules: a section for `/web/api` (session, GET only), `kid_ids` and `?download=1`. | `docs/reference/api.md` | [ ] |
-| 6.3 | `SESSION_LIFETIME` and the secure cookie. | `docs/self-hosting/configuration.md` | [ ] |
+| 6.3 | `SESSION_LIFETIME` and the secure cookie. Remove the `SANCTUM_STATEFUL_DOMAINS` row: the setting has no effect since phase 1, and `docker-compose.yml` no longer sets it. | `docs/self-hosting/configuration.md` | [ ] |
 | 6.4 | The Node build step in the host install and in updating. | `docs/self-hosting/bare-metal.md`, `docs/self-hosting/updating.md`, `docs/self-hosting/requirements.md` | [ ] |
 | 6.5 | Web sessions in the security page: what they are, and how they end. | `docs/self-hosting/security.md` | [ ] |
 | 6.6 | The web timeline in "Family and permissions": the `download` permission now also controls the web button. | `docs/app/family-and-permissions.md` | [ ] |
