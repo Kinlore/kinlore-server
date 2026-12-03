@@ -40,7 +40,9 @@ class WebAuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        Auth::guard('web')->logout();
+        // This browser only, as a sign-out in the app ends only that phone's token. logout() would also
+        // change the remember token and so end "Keep me signed in" in the member's other browsers.
+        Auth::guard('web')->logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

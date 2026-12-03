@@ -83,7 +83,7 @@ When a moment is open, the address in the browser ends with `/timeline?m=` and t
 
 Sign out on a computer that other people use.
 
-Signing out on the web does not sign you out in the app.
+Signing out on the web does not sign you out in the app. It signs you out of this browser only: other browsers where you chose "Keep me signed in" stay signed in. To end your web sign-in in every browser, ask the admin (see [When your web sign-in ends](#when-your-web-sign-in-ends)).
 
 ## When your web sign-in ends
 

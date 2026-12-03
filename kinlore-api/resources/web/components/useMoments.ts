@@ -5,6 +5,8 @@ import { cachedDateMs } from './rowCache';
 
 /** Moments per request: the server's limit. */
 export const PAGE_SIZE = 100;
+// A refresh loads at most this many pages again (1,000 moments); the data URLs allow 60 requests per minute.
+export const REFRESH_PAGES = 10;
 
 type State = {
     key: string;
@@ -42,7 +44,8 @@ const fresh = (key: string, hasKids: boolean): State => ({
 
 /**
  * The moments of the selected children with the type and liked filters, applied on the server, 100 per page.
- * A new selection or filter starts again at page 1. `refresh` loads the pages already shown again, so the list keeps its length.
+ * A new selection or filter starts again at page 1. `refresh` loads the first pages shown again (at most REFRESH_PAGES),
+ * so the list keeps its length.
  */
 export const useMoments = (kidIds: string[], filter: TimelineFilter) => {
     const kidKey = kidIds.join(',');
@@ -103,12 +106,14 @@ export const useMoments = (kidIds: string[], filter: TimelineFilter) => {
         }
         busy.current = key;
         update((s) => ({ ...s, refreshing: true }));
-        Promise.all(Array.from({ length: current.pages }, (_, i) => query(i + 1)))
+        const pages = Math.min(current.pages, REFRESH_PAGES);
+        Promise.all(Array.from({ length: pages }, (_, i) => query(i + 1)))
             .then(
                 (results) =>
                     update((s) => ({
                         ...s,
-                        moments: inOrder(results.flatMap((r) => r.data)),
+                        // Older loaded moments past the refreshed pages stay as they are, so the list keeps its length.
+                        moments: inOrder([...results.flatMap((r) => r.data), ...s.moments.slice(pages * PAGE_SIZE)]),
                         lastPage: results.at(-1)?.meta.last_page ?? s.lastPage,
                         refreshing: false,
                     })),

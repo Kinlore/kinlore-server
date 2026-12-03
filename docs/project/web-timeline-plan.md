@@ -2,7 +2,7 @@
 
 This page is the work plan for a read-only web timeline on each Kinlore server. A family member signs in with their server account in a web browser. They see the same timeline as in the mobile app, and they can download original photos and videos. Nobody can upload or change anything on the web.
 
-The plan is approved. No code is written yet. Update the tracking tables on this page while the work goes on.
+The plan is approved and built on the branch `feat/web-timeline`. Phases 0 to 6 are done; the tracking tables below show what stays open.
 
 ## Progress
 
@@ -248,9 +248,9 @@ Done means: `npm run docs:build` passes with no dead link, and the pages use the
 
 | # | Task | Status |
 |---|---|---|
-| 7.1 | A final check against this plan, by sonnet-checker at `high` effort, with a security reading of phase 1: sign-in, sessions, the read-only rule and the download. | [ ] |
-| 7.2 | Fix what the check finds, then check again. | [ ] |
-| 7.3 | Every row of the parity list is checked off. | [ ] |
+| 7.1 | A final check against this plan, by sonnet-checker at `high` effort, with a security reading of phase 1: sign-in, sessions, the read-only rule and the download. | [x] |
+| 7.2 | Fix what the check finds, then check again. | [x] |
+| 7.3 | Every row of the parity list is checked off. | [x] |
 | 7.4 | All tests pass: PHPUnit, Vitest, the Docker CI modes and the host-install test. | [ ] |
 | 7.5 | A pull request to `main`, with the test results. | [ ] |
 
@@ -312,6 +312,7 @@ Add a row for each blocker or question that comes up during the work.
 | Date | Change |
 |---|---|
 | 2026-12-03 | Plan written and approved. Phase 0 done. |
+| 2026-12-03 | Final check (7.1) by sonnet-checker at `high`: nothing serious. The security reading found no write path for a browser session, no authorisation gap and no header injection; range edge cases were probed on the S3 storage. Four small findings, all fixed (7.2): test cache files were tracked in git (now ignored); this page still said "No code is written yet"; sign-out also ended "Keep me signed in" in the member's other browsers (now this browser only, with a test); a refresh with 60 or more loaded pages could hit the request limit (now at most 10 pages, with a test). 289 PHP tests and 107 Vitest tests pass. |
 | 2026-12-03 | Decision D19 added during the build: `KINLORE_WEB_TIMELINE` turns the web timeline on or off, default on. Task 1.16 and test T1.15 done; 288 PHP tests pass. |
 | 2026-12-03 | Phases 3 and 4 done: 106 Vitest tests pass. Browser check in Chrome on the Docker stack, at 1440 px light and 375 px dark: sign-in, timeline, child picker with several children, age pill, look-back, viewer, details, HLS video through `hls.js`, arrow keys, the back button and a shared moment link, with no console errors and no failed requests. The age pill now wraps on narrow screens with many children (the app's pill does not). Not yet checked by hand: Firefox and Safari (native HLS), zoom gestures on a touch screen, and 5,000 moments. |
 | 2026-12-03 | Decision D18 added during the build: setup signs the admin in and opens the timeline. Task 1.15 and test T1.14 done. |

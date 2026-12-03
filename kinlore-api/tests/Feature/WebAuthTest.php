@@ -99,6 +99,24 @@ class WebAuthTest extends TestCase
         $this->get('/timeline')->assertRedirect('/login');
     }
 
+    public function test_sign_out_ends_this_browser_only(): void
+    {
+        $user = $this->member();
+        $recaller = Auth::guard('web')->getRecallerName();
+        $login = $this->post('/login', ['email' => 'ann@example.test', 'password' => self::PASSWORD, 'remember' => '1']);
+        $token = $user->fresh()->remember_token;
+        $this->assertNotEmpty($token);
+
+        $response = $this->withCookie($recaller, $login->getCookie($recaller)->getValue())->post('/logout')->assertRedirect('/login');
+
+        // The remember token stays, so "Keep me signed in" in the member's other browsers keeps working
+        $this->assertSame($token, $user->fresh()->remember_token);
+        // This browser loses its own remember cookie
+        $cookie = collect($response->headers->getCookies())->first(fn ($c) => $c->getName() === $recaller);
+        $this->assertNotNull($cookie);
+        $this->assertTrue($cookie->isCleared());
+    }
+
     public function test_timeline_without_session_goes_to_login_and_data_urls_answer_401_json(): void
     {
         $this->get('/timeline')->assertRedirect('/login');
