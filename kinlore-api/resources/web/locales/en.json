@@ -1,7 +1,6 @@
 {
     "app": {
-        "loading": "Loading…",
-        "title": "{{family}} · Kinlore"
+        "loading": "Loading…"
     },
     "common": {
         "tryAgain": "Try again",
@@ -125,10 +124,6 @@
         "info": "Details",
         "download": "Download",
         "downloadLabel": "Download the original file",
-        "photo": {
-            "zoomIn": "Zoom in",
-            "zoomOut": "Zoom out"
-        },
         "video": {
             "processingTitle": "Processing your video…",
             "processingBody": "It will be ready in a few minutes.",

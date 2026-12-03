@@ -13,7 +13,7 @@ const API_ROOT = join(WEB, '..', '..');
  * Keys the screens (phases 3 and 4) will use. A screen builder removes a prefix once the screen uses its keys;
  * the list must be empty when the web is done.
  */
-const NOT_YET_USED_PREFIXES = ['app.title', 'common.', 'header.', 'kidPicker.', 'filters.', 'timeline.', 'tile.', 'agePill.', 'lookback.', 'viewer.', 'details.', 'errors.'];
+const NOT_YET_USED_PREFIXES: string[] = [];
 
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
 
