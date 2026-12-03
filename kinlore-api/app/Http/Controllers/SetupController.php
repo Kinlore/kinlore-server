@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureWebSessionCurrent;
 use App\Http\Requests\Web\SetupRequest;
 use App\Models\User;
 use App\Services\AuthService;
-use App\Services\FamilyService;
 use App\Support\PublicUrl;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
@@ -19,7 +20,6 @@ class SetupController extends Controller
 {
     public function __construct(
         private readonly AuthService $authService,
-        private readonly FamilyService $family,
     ) {}
 
     public function home(): View|RedirectResponse
@@ -40,7 +40,7 @@ class SetupController extends Controller
         return view('setup', $this->pageData());
     }
 
-    public function store(SetupRequest $request): View|RedirectResponse
+    public function store(SetupRequest $request): RedirectResponse
     {
         // Quick exit for a second POST; createFirstAdmin re-checks inside the lock.
         if (User::exists()) {
@@ -56,8 +56,13 @@ class SetupController extends Controller
             'setup_token' => $data['setup_token'],
         ]);
 
-        // The new admin sees the family name; the public pages keep APP_NAME.
-        return view('setup-done', ['instanceName' => $this->family->name(), 'email' => $user->email] + $this->pageData());
+        // The new admin goes straight to the web timeline, signed in as on the sign-in page (WebAuthController::login).
+        // The steps to connect the app stay on the home page.
+        Auth::guard('web')->login($user);
+        $request->session()->regenerate();
+        $request->session()->put(EnsureWebSessionCurrent::SESSION_KEY, $user->web_session_version);
+
+        return redirect('/timeline');
     }
 
     /**
