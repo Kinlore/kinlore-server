@@ -13,8 +13,8 @@ The plan is approved. No code is written yet. Update the tracking tables on this
 | 2 | Web code: ported rules, theme, build | Done | opus-builder | 2026-12-03 |
 | 3 | Web screens: header, child picker, filters, grid, age pill, look-back | In progress | opus-builder | |
 | 4 | Viewer: photos, videos, details, download, moment links | In progress | opus-builder | |
-| 5 | Packaging: Docker, host install, smoke test, CI | In progress | plan owner | |
-| 6 | Documentation | Not started | | |
+| 5 | Packaging: Docker, host install, smoke test, CI | Done | plan owner | 2026-12-03 |
+| 6 | Documentation | Done | opus-builder | 2026-12-03 |
 | 7 | Final check and release | Not started | | |
 | M | Mobile app: milestones from the shared file (repository `kinlore-mobile`) | Not started | | |
 
@@ -214,11 +214,11 @@ I do this phase myself (the plan owner). It depends on phase 1, and on phase 2 f
 
 | # | Task | Files | Status |
 |---|---|---|---|
-| 5.1 | Docker: a `node:22` build stage runs `npm ci && npm run build` and copies `public/build` into the FrankenPHP image. The final image has no Node, and it drops `resources/milestones/images/` (the seeder needs only the JSON; the web uses the built WebP files). | `kinlore-api/Dockerfile`, `kinlore-api/.dockerignore` | [ ] |
-| 5.2 | Host install: `sudo apt install -y nodejs npm`, then `npm ci && npm run build` in `kinlore-api`, in the install and in the update commands. Debian 13 has Node 20.19, which Vite 7 accepts. | `scripts/test-bare-metal.sh` | [ ] |
-| 5.3 | Smoke test, web section: sign in with curl and a cookie jar, load `/timeline`, list the moments of two children with `kid_ids`, get a thumbnail, download an original and compare its size, check that `POST /web/api/v1/moments` is refused, and sign out. Resume: get the first half of an original with `curl -r`, then the rest with `curl -C -`, and compare the result with the whole file. | `scripts/smoke-test.sh` | [ ] |
-| 5.5 | Host-install test: run `kinlore:end-web-sessions` and check that the web session ends. | `scripts/test-bare-metal.sh` | [ ] |
-| 5.4 | CI: run `npm ci`, `npm test` and `npm run build` in the `api` job. The Docker and host-install jobs run the new smoke-test section. | `.github/workflows/tests.yml` | [ ] |
+| 5.1 | Docker: a `node:22` build stage runs `npm ci && npm run build` and copies `public/build` into the FrankenPHP image. The final image has no Node, and it drops `resources/milestones/images/` (the seeder needs only the JSON; the web uses the built WebP files). | `kinlore-api/Dockerfile`, `kinlore-api/.dockerignore` | [x] |
+| 5.2 | Host install: `sudo apt install -y nodejs npm`, then `npm ci && npm run build` in `kinlore-api`, in the install and in the update commands. Debian 13 has Node 20.19, which Vite 7 accepts. | `scripts/test-bare-metal.sh` | [x] |
+| 5.3 | Smoke test, web section: sign in with curl and a cookie jar, load `/timeline`, list the moments of two children with `kid_ids`, get a thumbnail, download an original and compare its size, check that `POST /web/api/v1/moments` is refused, and sign out. Resume: get the first half of an original with `curl -r`, then the rest with `curl -C -`, and compare the result with the whole file. | `scripts/smoke-test.sh` | [x] |
+| 5.5 | Host-install test: run `kinlore:end-web-sessions` and check that the web session ends. | `scripts/test-bare-metal.sh` | [x] |
+| 5.4 | CI: run `npm ci`, `npm test` and `npm run build` in the `api` job. The Docker and host-install jobs run the new smoke-test section. | `.github/workflows/tests.yml` | [x] |
 
 ## Phase 6: Documentation
 
@@ -226,15 +226,15 @@ Build with opus-builder at `medium` effort. This phase depends on phases 1, 3 an
 
 | # | Task | Files | Status |
 |---|---|---|---|
-| 6.1 | A new page, "Web timeline": how to sign in, what the web can and cannot do, downloads and permissions, signing out, and the session length. Add it to the app guide in the sidebar. | new `docs/app/web-timeline.md`, `docs/.vitepress/config.ts` | [ ] |
-| 6.2 | API rules: a section for `/web/api` (session, GET only), `kid_ids` and `?download=1`. | `docs/reference/api.md` | [ ] |
-| 6.3 | `SESSION_LIFETIME` and the secure cookie. Remove the `SANCTUM_STATEFUL_DOMAINS` row: the setting has no effect since phase 1, and `docker-compose.yml` no longer sets it. | `docs/self-hosting/configuration.md` | [ ] |
-| 6.4 | The Node build step in the host install and in updating. | `docs/self-hosting/bare-metal.md`, `docs/self-hosting/updating.md`, `docs/self-hosting/requirements.md` | [ ] |
-| 6.5 | Web sessions in the security page: what they are, and how they end. | `docs/self-hosting/security.md` | [ ] |
-| 6.6 | The web timeline in "Family and permissions": the `download` permission now also controls the web button. | `docs/app/family-and-permissions.md` | [ ] |
-| 6.7 | Changelog entry and roadmap. | `CHANGELOG.md`, `docs/project/roadmap.md` | [ ] |
-| 6.8 | The new command `kinlore:end-web-sessions`, and the resumable downloads. | `docs/reference/commands.md`, `docs/reference/api.md` | [ ] |
-| 6.9 | For contributors: how to add a language to the web, and how to change a milestone in the shared source. | `CONTRIBUTING.md` | [ ] |
+| 6.1 | A new page, "Web timeline": how to sign in, what the web can and cannot do, downloads and permissions, signing out, and the session length. Add it to the app guide in the sidebar. | new `docs/app/web-timeline.md`, `docs/.vitepress/config.ts` | [x] |
+| 6.2 | API rules: a section for `/web/api` (session, GET only), `kid_ids` and `?download=1`. | `docs/reference/api.md` | [x] |
+| 6.3 | `SESSION_LIFETIME` and the secure cookie. Remove the `SANCTUM_STATEFUL_DOMAINS` row: the setting has no effect since phase 1, and `docker-compose.yml` no longer sets it. | `docs/self-hosting/configuration.md` | [x] |
+| 6.4 | The Node build step in the host install and in updating. | `docs/self-hosting/bare-metal.md`, `docs/self-hosting/updating.md`, `docs/self-hosting/requirements.md` | [x] |
+| 6.5 | Web sessions in the security page: what they are, and how they end. | `docs/self-hosting/security.md` | [x] |
+| 6.6 | The web timeline in "Family and permissions": the `download` permission now also controls the web button. | `docs/app/family-and-permissions.md` | [x] |
+| 6.7 | Changelog entry and roadmap. | `CHANGELOG.md`, `docs/project/roadmap.md` | [x] |
+| 6.8 | The new command `kinlore:end-web-sessions`, and the resumable downloads. | `docs/reference/commands.md`, `docs/reference/api.md` | [x] |
+| 6.9 | For contributors: how to add a language to the web, and how to change a milestone in the shared source. | `CONTRIBUTING.md` | [x] |
 
 Done means: `npm run docs:build` passes with no dead link, and the pages use the style of the other pages.
 
@@ -306,6 +306,7 @@ Add a row for each blocker or question that comes up during the work.
 | Date | Change |
 |---|---|
 | 2026-12-03 | Plan written and approved. Phase 0 done. |
+| 2026-12-03 | Phases 5 and 6 done. The Docker smoke test passes 76 of 76, with 17 web checks (sign-in, `kid_ids`, download, 206 and 416, a resumed download through SeaweedFS, refused writes, sign-out). The host-install test passes on Debian 13, with the Node build and `kinlore:end-web-sessions`. `SANCTUM_STATEFUL_DOMAINS` is removed from `docker-compose.yml`. CI has a new `web` job. `hls.js` loads only when a video plays (main bundle 448 KB instead of 1.04 MB). |
 | 2026-12-03 | Phase 2 done: 59 Vitest tests, lint, type check and build pass. The 25 age cases of T2.1 give the same texts in the app's `utils/date.ts`. `@vitejs/plugin-react` is pinned to 5 and `vite-imagetools` to 10, because their newest versions need Vite 8. The date lint rule also blocks `Date.now()` and the Luxon parsers outside `familyTime.ts`. |
 | 2026-12-03 | Phase 1 done: 284 PHP tests pass. Extra changes: Sanctum's cookie mode is off on `/api` (Bearer tokens only, test T1.2), `/timeline` also checks the session version, and two descriptions in `openapi.yaml` are quoted so that a strict YAML parser reads the file. |
 | 2026-12-03 | Decision D17 added: the Kinlore icon as the favicon of every web page. New task 1.14 and test T1.13. |
