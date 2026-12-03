@@ -5,7 +5,7 @@ The server reads its settings from environment variables. An environment variabl
 ::: warning After a change, recreate the containers
 Run `docker compose up -d` in the folder of `docker-compose.yml`. Docker Compose then makes the changed containers again with the new values. `docker compose restart` is not enough: a restarted container keeps its old values.
 
-On a host install, run `sudo -u www-data php artisan config:cache` in `/srv/kinlore/kinlore-api`, then `sudo systemctl restart kinlore-queue kinlore-queue-default`.
+On a host install, run `sudo -u www-data php artisan config:cache` in `/srv/kinlore/kinlore-api`, then `sudo systemctl restart frankenphp kinlore-queue kinlore-queue-default`.
 :::
 
 ## Where the variables are
@@ -50,15 +50,16 @@ To see the problem, look at `checks.public_url` in `GET /api/health/detailed`, o
 
 With Docker, set `APP_URL` in the `.env` next to `docker-compose.yml`. A variable `APP_URL` in the shell that runs `docker compose` wins over that file, and `kinlore-api/.env` does not set it. The server prints the address it uses when it starts: `docker compose logs api | grep "Public address"`.
 
-To fix it, set `APP_URL` to the public address, then run `docker compose up -d` (host install: `sudo -u www-data php artisan config:cache`). Invitations made before the change keep their old link. Revoke them and make new ones.
+To fix it, set `APP_URL` to the public address, then run `docker compose up -d` (host install: `sudo -u www-data php artisan config:cache`, then `sudo systemctl restart frankenphp`). Invitations made before the change keep their old link. Revoke them and make new ones.
 
 ## Address and HTTPS
 
 | Variable | Description | Default |
 |---|---|---|
-| `KINLORE_DOMAIN` | Your public host name. When it is set, Caddy in the API container gets a certificate and serves HTTPS. Empty: plain HTTP on `APP_PORT`. `deploy/docker/reverse-proxy.yml` always uses plain HTTP, because your proxy does HTTPS. See [HTTPS and reverse proxy](/self-hosting/https-and-reverse-proxy). | empty |
+| `KINLORE_DOMAIN` | Your public host name. When it is set, FrankenPHP in the API container gets a certificate and serves HTTPS. Empty: plain HTTP on `APP_PORT`. `deploy/docker/reverse-proxy.yml` always uses plain HTTP, because your proxy does HTTPS. See [HTTPS and reverse proxy](/self-hosting/https-and-reverse-proxy). | empty |
 | `APP_PORT` | The host port for HTTP. Set `80` for built-in HTTPS. | `28461` |
 | `APP_SSL_PORT` | The host port for HTTPS, TCP and UDP. Used only with `KINLORE_DOMAIN`. Not used with `deploy/docker/reverse-proxy.yml`. Set `443` for built-in HTTPS. | `28462` |
+| `KINLORE_PHP_THREADS` | The most PHP threads at once. Each upload holds one PHP thread. Set `4` on a machine with 1 or 2 GB of memory. The lowest value is `3`: FrankenPHP does not start with less. See [Troubleshooting](/self-hosting/troubleshooting#large-photo-uploads-fail-on-a-small-server). Host install: set it in `/etc/systemd/system/frankenphp.service.d/kinlore.conf`. | `20` |
 | `APP_BIND_ADDRESS` | The host address of the API ports. `127.0.0.1` makes the ports reachable only from this machine. | `0.0.0.0` (all addresses); `127.0.0.1` with `deploy/docker/reverse-proxy.yml` |
 | `APP_NAME` | The name on public pages, in the answer of `/api/auth/setup-status`, and in the export file. It is not the family name: the admin sets that in the app. | `Kinlore` |
 

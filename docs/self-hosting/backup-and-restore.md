@@ -76,7 +76,7 @@ Restore on a fresh install: a new copy of the code, on a machine where the Kinlo
    docker compose up -d --wait postgres
    docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backup/kinlore-db.sql
    docker compose up -d --wait
-   docker compose exec api curl -fsS http://localhost:8080/api/health
+   docker compose exec api curl -fsS http://localhost:28463/api/health
    ```
 4. Open the app and check that your moments and their photos are there.
 
@@ -164,7 +164,7 @@ A file comes back only if the database still knows it. To go back to the databas
 Do steps 1 to 4 of [Host install without Docker](/self-hosting/bare-metal) first. The database runs in WAL mode, so remove the files `database.sqlite-wal` and `database.sqlite-shm` before you copy the backup in. They belong to the old database.
 
 ```sh [Restore the database and media]
-sudo systemctl stop kinlore-queue kinlore-queue-default php8.5-fpm
+sudo systemctl stop kinlore-queue kinlore-queue-default frankenphp
 sudo rm -f /var/lib/kinlore/database.sqlite-wal /var/lib/kinlore/database.sqlite-shm
 sudo cp /mnt/backup/kinlore/database.sqlite /var/lib/kinlore/database.sqlite
 sudo rsync -a /mnt/backup/kinlore/media/ /var/lib/kinlore/media/
@@ -172,7 +172,7 @@ sudo cp /mnt/backup/kinlore/env /srv/kinlore/kinlore-api/.env
 sudo chown -R www-data:www-data /var/lib/kinlore
 sudo chown root:www-data /srv/kinlore/kinlore-api/.env
 cd /srv/kinlore/kinlore-api && sudo -u www-data php artisan migrate --force && sudo -u www-data php artisan config:cache
-sudo systemctl start php8.5-fpm kinlore-queue kinlore-queue-default
+sudo systemctl start frankenphp kinlore-queue kinlore-queue-default
 ```
 
 Then do steps 6 and 7 of the install guide, if this is a new machine.

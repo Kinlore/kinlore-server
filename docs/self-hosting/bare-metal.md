@@ -2,14 +2,14 @@
 
 This guide installs the Kinlore server directly on a Linux machine, without Docker. You install PHP, the database, the web server with HTTPS, and the two workers that convert videos and build exports.
 
-The script `scripts/test-bare-metal.sh` runs the commands of this guide on a clean Debian 13, with both web servers, on each change of the code. See [Test this guide](#test-this-guide).
+The script `scripts/test-bare-metal.sh` runs the commands of this guide on a clean Debian 13, with FrankenPHP alone and with nginx in front, on each change of the code. See [Test this guide](#test-this-guide).
 
 ## What you get
 
 - The code in `/srv/kinlore`.
 - The data in `/var/lib/kinlore`: the database file and all photos and videos.
-- PHP-FPM, which runs PHP as the user `www-data`.
-- Caddy or nginx in front, with HTTPS.
+- FrankenPHP, the web server with PHP built in. It runs Laravel in worker mode as the user `www-data`, and it gets the HTTPS certificate.
+- Optional: nginx in front of FrankenPHP, if you prefer nginx.
 - Two `systemd` services for the workers: `kinlore-queue` converts videos, and `kinlore-queue-default` builds exports.
 
 ## What you need
@@ -26,53 +26,47 @@ The ready-made configuration files are in the folder [`deploy/bare-metal/`](http
 | File | Goes to | Purpose |
 |---|---|---|
 | `env.example` | `kinlore-api/.env` | Settings: SQLite, local media, no Redis |
-| `php-kinlore.ini` | `/etc/php/8.5/fpm/conf.d/99-kinlore.ini` and `/etc/php/8.5/cli/conf.d/99-kinlore.ini` | Upload size and memory limits |
-| `php-fpm-kinlore.conf` | `/etc/php/8.5/fpm/pool.d/zz-kinlore.conf` | 20 PHP workers, so long uploads do not block the API |
-| `Caddyfile` | `/etc/caddy/Caddyfile` | Web server with automatic HTTPS (recommended) |
-| `nginx.conf` | `/etc/nginx/sites-available/kinlore` | Web server, if you prefer nginx |
+| `php-kinlore.ini` | `/etc/php-zts/conf.d/99-kinlore.ini` | Upload size and memory limits, for FrankenPHP and the `php` command |
+| `frankenphp-kinlore.conf` | `/etc/systemd/system/frankenphp.service.d/kinlore.conf` | Service settings: user `www-data`, certificate folder, up to 20 PHP threads |
+| `Caddyfile` | `/etc/frankenphp/Caddyfile` | FrankenPHP: web server, PHP in worker mode, automatic HTTPS |
+| `nginx.conf` | `/etc/nginx/sites-available/kinlore` | nginx in front of FrankenPHP, if you prefer nginx |
 | `kinlore-queue.service` | `/etc/systemd/system/` | Worker for videos |
 | `kinlore-queue-default.service` | `/etc/systemd/system/` | Worker for exports |
 | `kinlore-backup.sh` | stays in the code folder | Backup of database, media and settings |
 
 ## 1. Install the packages
 
-Kinlore needs PHP 8.5, Composer, FFmpeg and a web server. Debian 13 and Ubuntu 24.04 do not ship PHP 8.5. So first add a PHP package source.
+Kinlore needs PHP 8.5, Composer, FFmpeg and FrankenPHP. FrankenPHP is the web server, with PHP built in. Debian 13 and Ubuntu 24.04 do not ship FrankenPHP or PHP 8.5. So first add the FrankenPHP package source. The commands are the same on Debian and Ubuntu:
 
-Choose your system:
-
-::: code-group
-```sh [Debian]
-sudo apt update && sudo apt install -y curl ca-certificates lsb-release
-sudo curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb
-sudo dpkg -i /tmp/debsuryorg-archive-keyring.deb
-echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" | sudo tee /etc/apt/sources.list.d/php.list
+```sh [Add the FrankenPHP package source]
+sudo apt update && sudo apt install -y curl ca-certificates
+VERSION=85
+sudo mkdir -p /etc/apt/keyrings
+sudo curl -fsSL https://pkg.henderkes.com/api/packages/${VERSION}/debian/repository.key -o /etc/apt/keyrings/static-php${VERSION}.asc
+echo "deb [signed-by=/etc/apt/keyrings/static-php${VERSION}.asc] https://pkg.henderkes.com/api/packages/${VERSION}/debian php-zts main" | sudo tee /etc/apt/sources.list.d/static-php${VERSION}.list
 ```
-```sh [Ubuntu]
-sudo add-apt-repository ppa:ondrej/php
-```
-:::
 
-Then, on both:
+The FrankenPHP documentation names this package source. A FrankenPHP maintainer runs it. It gives a thread-safe PHP 8.5.
 
-```sh [Install PHP and tools]
+Then install FrankenPHP, PHP and the tools:
+
+```sh [Install FrankenPHP, PHP and tools]
 sudo apt update
-sudo apt install -y php8.5-fpm php8.5-cli php8.5-sqlite3 php8.5-pgsql php8.5-gd php8.5-zip \
-  php8.5-intl php8.5-mbstring php8.5-bcmath php8.5-xml php8.5-curl \
-  ffmpeg libheif-examples composer git unzip curl sqlite3 rsync
+sudo apt install -y frankenphp php-zts-cli php-zts-pdo-sqlite php-zts-pdo-pgsql php-zts-gd php-zts-zip \
+  php-zts-intl php-zts-mbstring php-zts-bcmath php-zts-xml php-zts-curl php-zts-exif php-zts-pcntl php-zts-fileinfo \
+  ffmpeg libheif-examples git unzip curl sqlite3 rsync
 ```
 
 `libheif-examples` gives the `heif-dec` command. The server needs it for HEIC and HEIF photos from iPhones.
 
-Install one web server:
+Install Composer from its own site. The `composer` package of Debian installs a second PHP, 8.4, and takes over the `php` command.
 
-::: code-group
-```sh [Caddy]
-sudo apt install -y caddy
+```sh [Install Composer]
+cd /tmp
+curl -fsSLO https://getcomposer.org/download/latest-stable/composer.phar
+curl -fsSL https://getcomposer.org/download/latest-stable/composer.phar.sha256sum | sha256sum -c
+sudo install -m 755 composer.phar /usr/local/bin/composer && rm composer.phar
 ```
-```sh [nginx]
-sudo apt install -y nginx certbot python3-certbot-nginx
-```
-:::
 
 ## 2. Get the code and make the data folder
 
@@ -111,13 +105,12 @@ The settings file uses SQLite and the local disk. So you need no database server
 ## 4. Allow large uploads in PHP
 
 ```sh [Copy the PHP settings]
-sudo cp ../deploy/bare-metal/php-kinlore.ini /etc/php/8.5/fpm/conf.d/99-kinlore.ini
-sudo cp ../deploy/bare-metal/php-kinlore.ini /etc/php/8.5/cli/conf.d/99-kinlore.ini
-sudo cp ../deploy/bare-metal/php-fpm-kinlore.conf /etc/php/8.5/fpm/pool.d/zz-kinlore.conf
-sudo systemctl restart php8.5-fpm
+sudo cp ../deploy/bare-metal/php-kinlore.ini /etc/php-zts/conf.d/99-kinlore.ini
 ```
 
-One photo or video can be up to 500 MB. The memory limit is 1 GB, because PHP decodes a large photo in memory to make its previews. Each upload holds one PHP-FPM worker until it ends, so the pool file gives PHP-FPM 20 workers. On a machine with 1 or 2 GB of memory, read [Troubleshooting](/self-hosting/troubleshooting#large-photo-uploads-fail-on-a-small-server).
+FrankenPHP and the `php` command both read this file.
+
+One photo or video can be up to 500 MB. The memory limit is 1 GB, because PHP decodes a large photo in memory to make its previews. Each upload holds one PHP thread until it ends. FrankenPHP starts PHP threads as needed, up to 20 (`KINLORE_PHP_THREADS`). On a machine with 1 or 2 GB of memory, read [Troubleshooting](/self-hosting/troubleshooting#large-photo-uploads-fail-on-a-small-server).
 
 ## 5. Create the database
 
@@ -128,35 +121,49 @@ sudo -u www-data php artisan route:cache
 sudo -u www-data php artisan view:cache
 ```
 
-`--seed` adds the list of milestones. Run the three `cache` commands again after every change of `.env`.
+`--seed` adds the list of milestones. Run the three `cache` commands again after every change of `.env`, then `sudo systemctl restart frankenphp` (after step 6).
 
-## 6. Set up the web server
+## 6. Set up FrankenPHP
 
-Choose one. Both serve the folder `kinlore-api/public` and pass PHP requests to PHP-FPM.
+FrankenPHP is the web server and PHP in one. It serves the folder `kinlore-api/public` and runs Laravel in worker mode. It gets and renews the HTTPS certificate by itself. Your host name must point at this machine, and ports 80 and 443 must be open.
 
-### Caddy (recommended)
+The package has a `frankenphp` service with a demo page. These commands make it serve Kinlore:
 
-Caddy gets and renews the HTTPS certificate by itself. Your host name must point at this machine, and ports 80 and 443 must be open.
-
-```sh [Configure Caddy]
-sudo usermod -aG www-data caddy          # lets Caddy reach the PHP-FPM socket
-sudo cp ../deploy/bare-metal/Caddyfile /etc/caddy/Caddyfile
-sudo nano /etc/caddy/Caddyfile           # replace photos.example.com with your host name
-sudo systemctl restart caddy
+```sh [Configure FrankenPHP]
+sudo mkdir -p /etc/systemd/system/frankenphp.service.d
+sudo cp ../deploy/bare-metal/frankenphp-kinlore.conf /etc/systemd/system/frankenphp.service.d/kinlore.conf
+sudo cp ../deploy/bare-metal/Caddyfile /etc/frankenphp/Caddyfile
+sudo nano /etc/frankenphp/Caddyfile      # replace photos.example.com with your host name
+sudo systemctl daemon-reload
+sudo systemctl enable frankenphp
+sudo systemctl restart frankenphp
 ```
 
 For a home network without a host name, write `:80` in place of the host name. The server then answers plain HTTP, for example at `http://192.168.1.20`.
 
-### nginx
+The worker keeps the code in memory. So after every update and every change of `.env`, run `sudo systemctl restart frankenphp`. `systemctl reload frankenphp` does not work.
 
-```sh [Configure nginx]
-sudo cp ../deploy/bare-metal/nginx.conf /etc/nginx/sites-available/kinlore
-sudo nano /etc/nginx/sites-available/kinlore     # set server_name
-sudo ln -s /etc/nginx/sites-available/kinlore /etc/nginx/sites-enabled/kinlore
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d photos.example.com       # adds HTTPS and renews it
-```
+### nginx in front instead (optional)
+
+Use this only if you prefer nginx for HTTPS. FrankenPHP then listens only on `127.0.0.1:28461`, and nginx passes the requests to it.
+
+1. In `/etc/frankenphp/Caddyfile`, delete the block with your host name. Remove `# ` from the four lines of the nginx block at the end. Then restart FrankenPHP:
+   ```sh [Restart FrankenPHP]
+   sudo systemctl restart frankenphp
+   ```
+2. Install nginx. It needs port 80, and FrankenPHP holds port 80 until step 1 is done.
+   ```sh [Install nginx]
+   sudo apt install -y nginx certbot python3-certbot-nginx
+   ```
+3. Configure nginx:
+   ```sh [Configure nginx]
+   sudo cp ../deploy/bare-metal/nginx.conf /etc/nginx/sites-available/kinlore
+   sudo nano /etc/nginx/sites-available/kinlore     # set server_name
+   sudo ln -s /etc/nginx/sites-available/kinlore /etc/nginx/sites-enabled/kinlore
+   sudo rm -f /etc/nginx/sites-enabled/default
+   sudo nginx -t && sudo systemctl reload nginx
+   sudo certbot --nginx -d photos.example.com       # adds HTTPS and renews it
+   ```
 
 ### Firewall
 
@@ -164,7 +171,7 @@ If you use `ufw`, open the web ports:
 
 ```sh [Open the web ports]
 sudo ufw allow 80,443/tcp
-sudo ufw allow 443/udp      # HTTP/3, Caddy only
+sudo ufw allow 443/udp      # HTTP/3, FrankenPHP only
 ```
 
 ## 7. Start the workers for videos and exports
@@ -197,7 +204,7 @@ curl -fsS https://photos.example.com/api/health              # {"status":"ok",..
 curl -fsS https://photos.example.com/api/auth/setup-status   # "needs_setup":false after step 8
 curl -s -o /dev/null -w '%{http_code}\n' https://photos.example.com/.env   # must print 404
 sudo -u www-data php artisan about --only=environment        # Environment: production, Debug Mode: OFF
-systemctl is-active php8.5-fpm kinlore-queue kinlore-queue-default caddy   # or nginx
+systemctl is-active frankenphp kinlore-queue kinlore-queue-default   # and nginx, if you use it
 ```
 
 For a test of every feature, run the end-to-end test. It creates test data, so run it before the family starts. See [Commands](/reference/commands#end-to-end-test).
@@ -207,13 +214,13 @@ For a test of every feature, run the end-to-end test. It creates test data, so r
 ::: details Problems and fixes
 | What you see | Cause and fix |
 |---|---|
-| The browser shows "502" or "Bad Gateway" | PHP-FPM is not running, or the web server cannot reach its socket. Run `systemctl status php8.5-fpm`. For Caddy, check step 6: `sudo usermod -aG www-data caddy`, then restart Caddy. |
+| The browser shows "502" or "Bad Gateway" | FrankenPHP is not running. Run `systemctl status frankenphp` and read `journalctl -u frankenphp -n 50`. |
 | A page shows "500" | Read the server log (see [Maintenance](/self-hosting/maintenance#logs)). Often `storage` or `/var/lib/kinlore` is not owned by `www-data`. |
-| A changed setting has no effect | Run `sudo -u www-data php artisan config:cache`. |
-| A large upload fails with "413" or "POST data is too large" | Step 4 is missing, or PHP-FPM was not restarted. |
+| A changed setting or new code has no effect | Run `sudo -u www-data php artisan config:cache`, then `sudo systemctl restart frankenphp`. |
+| A large upload fails with "413" or "POST data is too large" | Step 4 is missing, or FrankenPHP was not restarted. |
 | A video stays at "processing" | The video worker is not running: `systemctl status kinlore-queue`. FFmpeg must be at `/usr/bin/ffmpeg`. |
-| Videos do not play on an iPhone, or links start with `http://` | `APP_URL` must be the public `https://` address. Run `config:cache` after the change. |
-| Caddy gets no certificate | The host name does not point at this machine, or port 80 or 443 is closed. Read `journalctl -u caddy -n 50`. |
+| Videos do not play on an iPhone, or links start with `http://` | `APP_URL` must be the public `https://` address. Run `config:cache` after the change, then `sudo systemctl restart frankenphp`. |
+| FrankenPHP gets no certificate | The host name does not point at this machine, or port 80 or 443 is closed. Read `journalctl -u frankenphp -n 50`. |
 
 More is in [Troubleshooting](/self-hosting/troubleshooting).
 :::
@@ -228,9 +235,9 @@ If this machine already runs a reverse proxy for other sites, see [HTTPS and rev
 scripts/test-bare-metal.sh
 ```
 
-The script needs only Docker. It starts a clean Debian 13 container and follows this guide there, with Caddy on port 80 and nginx on port 8081. The GitHub workflow runs it on every push.
+The script needs only Docker. It starts a clean Debian 13 container and follows this guide there, with FrankenPHP on port 80, and nginx on port 8081 in front of FrankenPHP on `127.0.0.1:28461`. The GitHub workflow runs it on every push.
 
-- **Covered:** the packages, the install and settings, the PHP limits, the database, both web server files, both workers, the admin account on the setup page with the token of `kinlore:setup-token`, the checks above, the backup script, a restore from that backup, the update commands, the password reset, and the storage and failed-job commands. It also uploads and downloads a 300 MB video through each web server and runs the end-to-end test against each.
+- **Covered:** the packages, the install and settings, the PHP limits, the database, the FrankenPHP and nginx files, both workers, the admin account on the setup page with the token of `kinlore:setup-token`, the checks above, the backup script, a restore from that backup, the update commands, the password reset, and the storage and failed-job commands. It also uploads and downloads a 300 MB video through FrankenPHP and through nginx, and runs the end-to-end test against each.
 - **Not covered:** a container has no `systemd`, no public host name and no firewall. So the script does not run the `systemctl`, `certbot`, `ufw`, `cron` and `git` commands, and it gets no real HTTPS certificate.
 
 ## Next steps

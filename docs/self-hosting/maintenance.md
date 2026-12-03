@@ -22,7 +22,7 @@ docker compose exec api sh -c 'tail -n 50 storage/logs/laravel-$(date +%F).log' 
 ```sh [Host install]
 sudo tail -n 50 storage/logs/laravel-$(date +%F).log         # application log of today
 journalctl -u kinlore-queue -u kinlore-queue-default -n 50   # workers
-journalctl -u caddy -n 50                                    # Caddy; for nginx: /var/log/nginx/error.log
+journalctl -u frankenphp -n 50                               # FrankenPHP; for nginx: /var/log/nginx/error.log
 ```
 :::
 

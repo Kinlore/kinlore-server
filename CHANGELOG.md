@@ -10,9 +10,11 @@ The version numbers are explained in "Project status" in the [README](README.md)
 ### Changed
 
 - The setup page asks for **First name** and **Last name** instead of one name, and the optional family name field is now **Friendly name**. It fills in with "<first> <last> Family" as the admin types, and the admin can change it to anything. It is saved as the family name, which the app shows as the server's name.
+- The API runs on FrankenPHP (official image `dunglas/frankenphp`, PHP 8.5) in worker mode through Laravel Octane, in place of Caddy and PHP-FPM. Laravel boots once per PHP thread, not once per request, so requests are faster. The host ports do not change (28461, 28462). The internal health check in the container moved from port 8080 to 28463. The host install uses the FrankenPHP package, and nginx now sits in front of FrankenPHP. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
 
 ### Added
 
+- `KINLORE_PHP_THREADS` (default 20): the most PHP threads at once. Each upload holds one. It replaces the 20 PHP-FPM workers. Set `4` on a machine with 1 or 2 GB of memory.
 - Every moment in the REST payload and in the sync pull has `width` and `height`: the pixel size of the photo or video as it is shown, after the EXIF orientation of a photo and the rotation of a video. They are `null` for story, milestone and growth moments and for a video that is still processing. The app can lay out the timeline before an image loads.
 - `php artisan kinlore:media-dimensions` fills `width` and `height` of older photos and videos. Run it once after this update. An older photo gets the size of its 1200-pixel preview, so the ratio is exact but the size can be smaller than the original. It skips and counts files it cannot read, and `--dry-run` changes nothing. Phones get the sizes at their next sync. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
 - `POST /auth/login` and `POST /auth/register` accept an optional `device_name` (up to 60 characters). It is the session `name` in `GET /auth/sessions`, so the app can show each signed-in device. Without it the name stays `mobile-app`. `POST /auth/refresh` keeps the name.
@@ -27,6 +29,8 @@ The version numbers are explained in "Project status" in the [README](README.md)
 ### Upgrade notes
 
 - **Docker and host install:** after the update, run `php artisan kinlore:media-dimensions` once. It fills the size of the photos and videos that you already have. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
+- **Docker:** nothing to do; the certificates stay. If you mounted `fpm-small.conf`, remove the mount and set `KINLORE_PHP_THREADS=4` instead.
+- **Host install:** remove PHP 8.5 from the old package source and Caddy, then install FrankenPHP and set it up. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
 
 ## [1.5.1] - 2026-11-26
 

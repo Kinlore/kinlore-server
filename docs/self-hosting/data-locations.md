@@ -29,6 +29,8 @@ The setting `DATA_LOCATION` in `.env` names the folder. The default is `/srv/dat
     └── config/          web server state
 ```
 
+The folder `caddy` holds the HTTPS certificates of FrankenPHP, the web server of the API container. FrankenPHP is built on Caddy, so the folder and the volumes `caddy_data` and `caddy_config` keep these names.
+
 Each service writes as its own user. Docker makes the missing folders at the first start, and each service sets the owner of its folder. You do not have to make the folders or change owners.
 
 | Folder | Owner (user ID) |
@@ -112,7 +114,7 @@ The option `-v` deletes the volumes, and with them all photos and videos. The st
    ```sh [Check the move]
    docker inspect kinlore-postgres --format '{{range .Mounts}}{{.Type}} {{.Source}}{{end}}'
    sudo du -sh "$DATA_LOCATION"/*
-   docker compose exec api curl -fsS http://localhost:8080/api/health
+   docker compose exec api curl -fsS http://localhost:28463/api/health
    ```
    The first command prints `bind /srv/data/kinlore/postgres`. Then open the app and check that your moments and their photos are there.
 

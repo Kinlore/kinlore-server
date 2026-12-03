@@ -26,8 +26,7 @@ Version numbers have the form `major.minor.patch`, for example `1.2.0`. A patch 
    sudo composer install --no-dev --optimize-autoloader --no-interaction
    sudo -u www-data php artisan migrate --force
    sudo -u www-data php artisan config:cache && sudo -u www-data php artisan route:cache && sudo -u www-data php artisan view:cache
-   sudo systemctl restart kinlore-queue kinlore-queue-default
-   sudo systemctl reload php8.5-fpm
+   sudo systemctl restart frankenphp kinlore-queue kinlore-queue-default
    ```
    :::
 
@@ -70,6 +69,40 @@ php artisan kinlore:media-dimensions
 ```
 
 It reads one small preview per photo, so it can take some minutes on a large library. The last line shows how many moments it filled and how many files it could not read. Phones get the sizes at their next sync. New uploads get their size by themselves.
+
+The API now runs on FrankenPHP in worker mode, in place of Caddy and PHP-FPM.
+
+**Docker**
+
+Nothing to do: run `git pull` and `docker compose up -d --build` as usual. The certificates stay, because the volumes keep their names. If you mounted `fpm-small.conf` in `docker-compose.override.yml`, remove that mount, and set `KINLORE_PHP_THREADS=4` in `.env` instead. See [Troubleshooting](/self-hosting/troubleshooting#large-photo-uploads-fail-on-a-small-server).
+
+**Host install: move to FrankenPHP**
+
+Do these steps in this order. They do not touch your data or `.env`.
+
+1. Stop the old services. If you use nginx, leave nginx running.
+   ```sh [Stop the old services]
+   sudo systemctl stop kinlore-queue kinlore-queue-default php8.5-fpm caddy
+   ```
+2. Remove the old PHP and Caddy. The new PHP package also installs `/usr/bin/php`, so remove the old one first:
+   ```sh [Remove the old PHP and Caddy]
+   sudo apt remove -y 'php8.5-*' caddy
+   sudo rm -f /etc/apt/sources.list.d/php.list
+   ```
+   On Ubuntu, also run `sudo add-apt-repository --remove ppa:ondrej/php`.
+3. Get the new code:
+   ```sh [Get the new code]
+   cd /srv/kinlore && sudo git pull
+   ```
+4. Do steps 1, 4 and 6 of [Host install without Docker](/self-hosting/bare-metal): the new package source, the packages and Composer, the PHP settings, and FrankenPHP. If you use nginx, use the nginx block of the new `Caddyfile` and copy the new `nginx.conf`, then run `sudo nginx -t && sudo systemctl reload nginx`.
+5. Run the other update commands of [Steps](#steps). PHP and FrankenPHP are now installed, so they work.
+6. Start the workers again:
+   ```sh [Start the workers]
+   sudo systemctl start kinlore-queue kinlore-queue-default
+   ```
+7. Do the checks of the guide, in [Check that it worked](/self-hosting/bare-metal#check-that-it-worked).
+
+If you used Caddy, FrankenPHP gets a new certificate by itself at the first start.
 
 ### From 1.3 to 1.4
 
@@ -153,7 +186,7 @@ The example moves from 18 to 19. The same steps work for a data volume from Post
 4. Start the rest and check:
    ```sh [Start the services and check]
    docker compose up -d --wait
-   docker compose exec api curl -fsS http://localhost:8080/api/health
+   docker compose exec api curl -fsS http://localhost:28463/api/health
    ```
 5. Open the app and check that your moments are there. Only then remove the old volume. `docker volume ls` shows it, with a name that ends in `_postgres_data`.
 

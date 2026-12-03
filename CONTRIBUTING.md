@@ -87,7 +87,7 @@ There are three kinds of tests. The GitHub workflow runs all three on every push
    ```
    The last line must say `Failed: 0`. To test the Docker stack, start it with `SEED_USER_EMAIL` and `SEED_USER_PASSWORD` set in `.env`, then use those values.
 
-3. **Host-install test**: `scripts/test-bare-metal.sh`. It needs only Docker. It follows the guide [docs/self-hosting/bare-metal.md](docs/self-hosting/bare-metal.md) in a clean Debian 13 container and runs the end-to-end test through Caddy and through nginx. It takes several minutes.
+3. **Host-install test**: `scripts/test-bare-metal.sh`. It needs only Docker. It follows the guide [docs/self-hosting/bare-metal.md](docs/self-hosting/bare-metal.md) in a clean Debian 13 container and runs the end-to-end test through FrankenPHP and through nginx in front of it. It takes several minutes.
    ```sh
    scripts/test-bare-metal.sh
    ```

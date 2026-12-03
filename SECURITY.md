@@ -35,6 +35,6 @@ Only the maintainers can read the report.
 
 This policy covers the Kinlore server: the API, the Docker setup and the host-install files in this repository. Report problems in the mobile app in the [kinlore-mobile](https://github.com/Kinlore/kinlore-mobile) repository.
 
-A problem in a dependency (Laravel, PHP, PostgreSQL, SeaweedFS, Redis, Caddy) belongs to that project, unless Kinlore's use of it causes the problem.
+A problem in a dependency (Laravel, PHP, PostgreSQL, SeaweedFS, Redis, FrankenPHP) belongs to that project, unless Kinlore's use of it causes the problem.
 
 If you run a Kinlore server, see [Security](https://kinlore.github.io/kinlore-server/self-hosting/security), [HTTPS and reverse proxy](https://kinlore.github.io/kinlore-server/self-hosting/https-and-reverse-proxy) and [Backup and restore](https://kinlore.github.io/kinlore-server/self-hosting/backup-and-restore).

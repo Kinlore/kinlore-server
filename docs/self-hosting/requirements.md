@@ -8,12 +8,12 @@ Both ways use the same code and the same variables.
 
 | | [Docker Compose](/self-hosting/docker) (recommended) | [Host install without Docker](/self-hosting/bare-metal) |
 |---|---|---|
-| What you install | Docker with Docker Compose | PHP, Composer, FFmpeg and a web server |
+| What you install | Docker with Docker Compose | FrankenPHP, PHP, Composer and FFmpeg |
 | System | any Linux machine that runs Docker | Debian 13, or Ubuntu 24.04 or later |
 | Database | PostgreSQL 18, in a container | SQLite (a single file) or PostgreSQL |
 | Media storage | SeaweedFS, in containers | a folder on the disk, or S3 storage |
 | Cache and rate limits | Redis, in a container | the database |
-| Web server and HTTPS | Caddy, in the API container | Caddy or nginx on the host |
+| Web server and HTTPS | FrankenPHP, in the API container | FrankenPHP on the host, optionally with nginx in front |
 
 Choose Docker Compose when you are not sure. One command starts every part.
 
@@ -58,12 +58,12 @@ For a server at home that must be reachable from the internet, see [Make a serve
 
 | Part | Version | Notes |
 |---|---|---|
-| PHP | 8.5 | in the Docker image; install it yourself on a host install |
+| PHP | 8.5, thread-safe | in the Docker image; from the FrankenPHP package source on a host install |
 | Laravel | 13 | comes with the code |
 | PostgreSQL | 18 in Docker; 15 or later on a host install | optional on a host install |
 | SeaweedFS | 4.55 | Docker only; pinned, because it holds all media |
 | Redis | 8.10 | Docker only; cache and rate limits |
-| Caddy | 2 | in the Docker image |
+| FrankenPHP | 1 | in the Docker image; from the FrankenPHP package source on a host install |
 
 ## The app
 

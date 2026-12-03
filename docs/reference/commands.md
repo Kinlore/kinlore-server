@@ -28,7 +28,7 @@ This page lists the commands that a server owner uses. Artisan is the command to
 |---|---|
 | `php artisan migrate --force` | Applies the database changes of a new release. The Docker container runs it at each start. |
 | `php artisan migrate --force --seed` | The same, and loads the list of milestones. Used once at a host install. |
-| `php artisan config:cache` | Reads `.env` again and caches the settings. Run it after every change of `.env` on a host install. |
+| `php artisan config:cache` | Reads `.env` again and caches the settings. Run it after every change of `.env` on a host install, then run `sudo systemctl restart frankenphp`. |
 | `php artisan route:cache` and `php artisan view:cache` | Cache the routes and the pages. Run them after an update on a host install. |
 | `php artisan queue:failed` | Lists the failed video and export jobs. |
 | `php artisan queue:retry all` | Tries all failed jobs again. |

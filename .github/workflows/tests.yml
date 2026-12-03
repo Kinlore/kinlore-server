@@ -81,7 +81,7 @@ jobs:
       - if: failure()
         run: docker compose logs --tail 80 api
 
-  # The host install of docs/self-hosting/bare-metal.md, on a clean Debian, with Caddy and with nginx
+  # The host install of docs/self-hosting/bare-metal.md, on a clean Debian, with FrankenPHP and with nginx in front of it
   bare-metal:
     runs-on: ubuntu-latest
     steps:

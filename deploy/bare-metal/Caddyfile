@@ -1,10 +1,28 @@
-# Kinlore on a host without Docker: Caddy in front of PHP-FPM, with automatic HTTPS.
-# Copy to /etc/caddy/Caddyfile, set your host name, then: sudo systemctl reload caddy
-# For plain HTTP on a home network, write ":80" in place of the host name.
-photos.example.com {
+# Kinlore on a host without Docker: FrankenPHP, which is Caddy with PHP built in, with automatic HTTPS.
+# Laravel runs in FrankenPHP's worker mode through Laravel Octane: it boots once per thread, not once per request.
+# Copy to /etc/frankenphp/Caddyfile, set your host name, then: sudo systemctl restart frankenphp
+# Guide: docs/self-hosting/bare-metal.md
+{
+	# No admin API: nothing uses it, and its default port 2019 is registered at IANA
+	admin off
+	frankenphp {
+		# Each upload holds one PHP thread until it ends. Threads start as needed, up to KINLORE_PHP_THREADS (frankenphp-kinlore.conf).
+		num_threads 1
+		max_threads {$KINLORE_PHP_THREADS:20}
+		worker {
+			file /srv/kinlore/kinlore-api/public/frankenphp-worker.php
+			num 2
+			# A worker thread starts fresh after this many requests, so leaked memory goes back
+			env MAX_REQUESTS 500
+		}
+	}
+}
+
+(kinlore) {
 	root * /srv/kinlore/kinlore-api/public
-	encode zstd gzip
+	encode zstd br gzip
 	header -X-Powered-By
+	header ?X-Content-Type-Options nosniff
 
 	# Hidden files are never served (ACME challenges stay reachable)
 	@hidden {
@@ -13,7 +31,22 @@ photos.example.com {
 	}
 	respond @hidden 404
 
-	# PHP limits the upload size (php-kinlore.ini). No timeout: a php_fastcgi timeout would cut long uploads and exports.
-	php_fastcgi unix//run/php/php8.5-fpm.sock
-	file_server
+	# Files in public/ are served as they are; every other request goes to the Laravel worker.
+	# PHP limits the upload size (php-kinlore.ini). No timeout: it would cut long uploads and exports.
+	php_server {
+		index frankenphp-worker.php
+		try_files {path} frankenphp-worker.php
+	}
 }
+
+# Built-in HTTPS: your host name. For plain HTTP on a home network, write ":80" in place of it.
+photos.example.com {
+	import kinlore
+}
+
+# nginx in front instead (nginx.conf): delete the block above, then remove "# " from the next four lines.
+# 28461 is not registered at IANA; only nginx on this machine reaches it.
+# http://:28461 {
+# 	bind 127.0.0.1
+# 	import kinlore
+# }

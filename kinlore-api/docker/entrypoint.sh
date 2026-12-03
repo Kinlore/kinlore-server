@@ -75,7 +75,7 @@ if [ "$APP_ENV" = "local" ]; then
   php artisan view:clear
 fi
 
-# Web server mode (see docker/Caddyfile)
+# Web server mode of FrankenPHP (see docker/Caddyfile)
 if [ -n "$KINLORE_DOMAIN" ]; then
   export KINLORE_SITE="$KINLORE_DOMAIN"
   echo "🔒 Serving https://$KINLORE_DOMAIN with automatic HTTPS"
@@ -83,7 +83,7 @@ else
   export KINLORE_SITE=":80"
   echo "🌐 Serving plain HTTP on port 80 (put a reverse proxy in front for HTTPS)"
 fi
-# Laravel wants commas, Caddy wants spaces; "*" means every address
+# Laravel wants commas, the Caddyfile wants spaces; "*" means every address
 CADDY_TRUSTED_PROXIES="$(echo "${TRUSTED_PROXIES:-private_ranges}" | tr ',' ' ')"
 [ "$CADDY_TRUSTED_PROXIES" = "*" ] && CADDY_TRUSTED_PROXIES="0.0.0.0/0 ::/0"
 export CADDY_TRUSTED_PROXIES
@@ -97,10 +97,11 @@ if (! App\\Support\\PublicUrl::isConfigured()) {
 }
 " || true
 
-echo "✅ Initialization complete, starting Caddy + PHP-FPM..."
+echo "✅ Initialization complete, starting FrankenPHP and the queue workers..."
 
-# Artisan above ran as root; PHP-FPM and the queue worker run as www-data and must write here
-chown -R www-data:www-data storage bootstrap/cache
+# Artisan above ran as root; FrankenPHP and the queue workers run as www-data and must write here.
+# /data and /config hold the certificates; volumes from before FrankenPHP belong to root.
+chown -R www-data:www-data storage bootstrap/cache /data /config
 
-# Start Supervisor (Caddy, PHP-FPM and the queue worker)
+# Start Supervisor (FrankenPHP and the queue workers)
 exec /usr/bin/supervisord -c /etc/supervisord.conf

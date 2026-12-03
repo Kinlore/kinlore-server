@@ -1,19 +1,32 @@
-# Web server of the API container: Caddy in front of PHP-FPM.
+# Web server of the API container: FrankenPHP, which is Caddy with PHP built in.
+# Laravel runs in FrankenPHP's worker mode through Laravel Octane: it boots once per thread, not once per request.
 #
-# KINLORE_DOMAIN set   -> Caddy serves that host name with automatic HTTPS (ports 80 and 443).
+# KINLORE_DOMAIN set   -> FrankenPHP serves that host name with automatic HTTPS (ports 80 and 443).
 # KINLORE_DOMAIN empty -> plain HTTP on port 80, for your own reverse proxy or a home network.
 # The entrypoint turns these settings into KINLORE_SITE and CADDY_TRUSTED_PROXIES.
 {
+	# No admin API: nothing uses it, and its default port 2019 is registered at IANA
 	admin off
+	frankenphp {
+		# Each upload holds one PHP thread until it ends. Threads start as needed, up to KINLORE_PHP_THREADS.
+		num_threads 1
+		max_threads {$KINLORE_PHP_THREADS:20}
+		worker {
+			file /var/www/html/public/frankenphp-worker.php
+			num 2
+			# A worker thread starts fresh after this many requests, so leaked memory goes back
+			env MAX_REQUESTS 500
+		}
+	}
 	servers {
-		# Keep X-Forwarded-* from your reverse proxy; Caddy overwrites them for every other client.
+		# Client address in the logs. PHP gets X-Forwarded-* as sent; Laravel trusts them only from TRUSTED_PROXIES.
 		trusted_proxies static {$CADDY_TRUSTED_PROXIES}
 	}
 }
 
 (kinlore) {
 	root * /var/www/html/public
-	encode zstd gzip
+	encode zstd br gzip
 	header -X-Powered-By
 	header ?X-Content-Type-Options nosniff
 
@@ -24,9 +37,12 @@
 	}
 	respond @hidden 404
 
-	# No body size limit or timeout here: PHP limits uploads (zz-uploads.ini); a php_fastcgi timeout would cut long uploads and exports.
-	php_fastcgi 127.0.0.1:9000
-	file_server
+	# Files in public/ are served as they are; every other request goes to the Laravel worker.
+	# No body size limit or timeout here: PHP limits uploads (zz-uploads.ini); a timeout would cut long uploads and exports.
+	php_server {
+		index frankenphp-worker.php
+		try_files {path} frankenphp-worker.php
+	}
 }
 
 {$KINLORE_SITE} {
@@ -34,7 +50,8 @@
 }
 
 # Inside the container only: the Docker health check uses this, whatever KINLORE_SITE is.
-http://localhost:8080 {
+# 28463 is not registered at IANA and follows the host ports 28461 and 28462.
+http://localhost:28463 {
 	bind 127.0.0.1
 	import kinlore
 }

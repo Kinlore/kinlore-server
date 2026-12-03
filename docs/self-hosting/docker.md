@@ -71,7 +71,7 @@ The first start builds the server image. This takes some minutes. Watch the API 
 
 ```sh [Check the server]
 docker compose ps
-docker compose exec api curl -fsS http://localhost:8080/api/health
+docker compose exec api curl -fsS http://localhost:28463/api/health
 ```
 
 All containers show `running`, and the API shows `healthy`. The second command prints a line that starts with `{"status":"ok"`.
