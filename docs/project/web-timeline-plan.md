@@ -15,7 +15,7 @@ The plan is approved and built on the branch `feat/web-timeline`. Phases 0 to 6 
 | 4 | Viewer: photos, videos, details, download, moment links | Done | opus-builder | 2026-12-03 |
 | 5 | Packaging: Docker, host install, smoke test, CI | Done | plan owner | 2026-12-03 |
 | 6 | Documentation | Done | opus-builder | 2026-12-03 |
-| 7 | Final check and release | In progress: the pull request (7.5) waits for approval | plan owner | |
+| 7 | Final check and release | Done: pull request #7 | plan owner | 2026-12-03 |
 | M | Mobile app: milestones from the shared file (repository `kinlore-mobile`) | Not started | | |
 
 Status values: `Not started`, `In progress`, `Blocked`, `In review`, `Done`. Write a blocker in [Open issues](#open-issues).
@@ -253,7 +253,7 @@ Done means: `npm run docs:build` passes with no dead link, and the pages use the
 | 7.2 | Fix what the check finds, then check again. | [x] |
 | 7.3 | Every row of the parity list is checked off. | [x] |
 | 7.4 | All tests pass: PHPUnit, Vitest, the Docker CI modes and the host-install test. | [x] |
-| 7.5 | A pull request to `main`, with the test results. | [ ] |
+| 7.5 | A pull request to `main`, with the test results. | [x] |
 
 ## Phase M: Mobile app, shared milestones
 
@@ -313,6 +313,7 @@ Add a row for each blocker or question that comes up during the work.
 | Date | Change |
 |---|---|
 | 2026-12-03 | Plan written and approved. Phase 0 done. |
+| 2026-12-03 | 7.5 done: pull request #7 (https://github.com/Kinlore/kinlore-server/pull/7). Phase M follows in `kinlore-mobile`. |
 | 2026-12-03 | D20 done: `App\Support\FamilyTime` finds the host zone (TZ, then the mounted host file, the `/etc/localtime` link, `/etc/timezone`, a file match by bytes or by rule, then UTC). 297 PHP tests pass, with 8 new ones. Checked on macOS: a host install reads `Europe/Brussels`; Docker with the mount reads `Europe/Brussels`; `TZ` wins; without the mount it is UTC. The host-install test changes the Debian zone and checks it. Windows is not tested: there `TZ` is the documented way. |
 | 2026-12-03 | 7.4 done: 289 PHP tests, 107 Vitest tests, lint, type check, the Docker smoke test (76 of 76) and the host-install test (all steps, 76 of 76 through FrankenPHP and nginx) pass. On Docker, `KINLORE_WEB_TIMELINE=false` gives 404 on `/login`, `/timeline` and `/web/api` while the API works. |
 | 2026-12-03 | Final check (7.1) by sonnet-checker at `high`: nothing serious. The security reading found no write path for a browser session, no authorisation gap and no header injection; range edge cases were probed on the S3 storage. Four small findings, all fixed (7.2): test cache files were tracked in git (now ignored); this page still said "No code is written yet"; sign-out also ended "Keep me signed in" in the member's other browsers (now this browser only, with a test); a refresh with 60 or more loaded pages could hit the request limit (now at most 10 pages, with a test). 289 PHP tests and 107 Vitest tests pass. |
