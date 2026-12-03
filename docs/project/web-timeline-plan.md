@@ -9,8 +9,8 @@ The plan is approved. No code is written yet. Update the tracking tables on this
 | Phase | Goal | Status | Owner | Done on |
 |---|---|---|---|---|
 | 0 | Decisions and checks before the build | Done | | 2026-12-03 |
-| 1 | Server: sign-in, read-only URLs, filters, download | Not started | | |
-| 2 | Web code: ported rules, theme, build | Not started | | |
+| 1 | Server: sign-in, read-only URLs, filters, download | In progress | opus-builder | |
+| 2 | Web code: ported rules, theme, build | In progress | opus-builder | |
 | 3 | Web screens: header, child picker, filters, grid, age pill, look-back | Not started | | |
 | 4 | Viewer: photos, videos, details, download, moment links | Not started | | |
 | 5 | Packaging: Docker, host install, smoke test, CI | Not started | | |
