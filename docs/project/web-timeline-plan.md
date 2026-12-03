@@ -11,9 +11,9 @@ The plan is approved. No code is written yet. Update the tracking tables on this
 | 0 | Decisions and checks before the build | Done | | 2026-12-03 |
 | 1 | Server: sign-in, read-only URLs, filters, download | Done | opus-builder, plan owner (1.14) | 2026-12-03 |
 | 2 | Web code: ported rules, theme, build | Done | opus-builder | 2026-12-03 |
-| 3 | Web screens: header, child picker, filters, grid, age pill, look-back | Not started | | |
-| 4 | Viewer: photos, videos, details, download, moment links | Not started | | |
-| 5 | Packaging: Docker, host install, smoke test, CI | Not started | | |
+| 3 | Web screens: header, child picker, filters, grid, age pill, look-back | In progress | opus-builder | |
+| 4 | Viewer: photos, videos, details, download, moment links | In progress | opus-builder | |
+| 5 | Packaging: Docker, host install, smoke test, CI | In progress | plan owner | |
 | 6 | Documentation | Not started | | |
 | 7 | Final check and release | Not started | | |
 | M | Mobile app: milestones from the shared file (repository `kinlore-mobile`) | Not started | | |
