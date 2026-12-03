@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    @include('partials.favicon')
     <title>{{ $invitation ? 'Join ' . $instanceName : 'Invitation not found' }}</title>
     <style>
         :root { color-scheme: light dark; --accent: #2f6f5e; }

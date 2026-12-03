@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    @include('partials.favicon')
     <title>{{ __('web.timeline.title', ['name' => $familyName]) }}</title>
     <script>
         window.__KINLORE__ = {{ Js::from([
