@@ -139,6 +139,12 @@ You do not need to change these.
 | `SESSION_DRIVER` | Where browser sessions are kept: the setup page and the [web timeline](#web-timeline-sessions). | `file` |
 | `QUEUE_CONNECTION` | Where background jobs wait for a worker. Keep `database`: the workers read from it. | `database` |
 
+## Web timeline {#web-timeline}
+
+| Variable | Description | Default |
+|---|---|---|
+| `KINLORE_WEB_TIMELINE` | Turns the read-only [web timeline](/app/web-timeline) on or off. With `false`, `/login`, `/timeline` and the `/web/api` addresses answer 404, the home page does not link to the web timeline, and the first-admin setup ends on the home page. The app does not change. Docker passes it from the `.env` file next to `docker-compose.yml`; a host install reads it from `kinlore-api/.env`. After a change, restart the server: `docker compose up -d`, or on a host install `php artisan config:cache` and `sudo systemctl restart frankenphp`. | `true` |
+
 ## Web timeline sessions {#web-timeline-sessions}
 
 A member who signs in to the [web timeline](/app/web-timeline) gets a browser session. These variables change it. `docker-compose.yml` does not pass them, so with Docker, set them in `kinlore-api/.env` (see [How Docker passes the variables](#where-the-variables-are)). On a host install, set them in `kinlore-api/.env` as usual.

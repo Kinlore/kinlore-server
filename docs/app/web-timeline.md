@@ -6,6 +6,8 @@ The **web timeline** shows the family timeline in a web browser on a computer, a
 
 Every member can use the web timeline: the admin, partners and family members. Each server has its own web timeline. Only the members of that server can sign in.
 
+The web timeline is on by default. The person who runs the server can turn it off with `KINLORE_WEB_TIMELINE=false` (see [Configuration](/self-hosting/configuration#web-timeline)). Then the sign-in page shows "404 Not Found".
+
 The web timeline is in English. Other languages come later.
 
 ## Sign in

@@ -56,6 +56,11 @@ class SetupController extends Controller
             'setup_token' => $data['setup_token'],
         ]);
 
+        // Without the web timeline, the home page shows the steps to connect the app.
+        if (! config('app.web_timeline')) {
+            return redirect('/');
+        }
+
         // The new admin goes straight to the web timeline, signed in as on the sign-in page (WebAuthController::login).
         // The steps to connect the app stay on the home page.
         Auth::guard('web')->login($user);

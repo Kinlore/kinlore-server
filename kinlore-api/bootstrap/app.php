@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\EnsureWebSessionCurrent;
+use App\Http\Middleware\EnsureWebTimelineEnabled;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -29,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             // Read-only data of the web timeline: the browser session, never a Bearer token (routes/webapp.php)
             Route::prefix('web/api/v1')
-                ->middleware(['web', 'auth:web', 'auth.session', EnsureWebSessionCurrent::class, 'throttle:api'])
+                ->middleware(['web', EnsureWebTimelineEnabled::class, 'auth:web', 'auth.session', EnsureWebSessionCurrent::class, 'throttle:api'])
                 ->group(base_path('routes/webapp.php'));
         },
     )
@@ -41,6 +43,11 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         // Only the web timeline pages send a guest to the sign-in page; API paths answer 401 JSON (see $isApi below)
+        // KINLORE_WEB_TIMELINE=false: 404 before the sign-in check, which would otherwise redirect to /login
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: EnsureWebTimelineEnabled::class,
+        );
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/timeline');
 

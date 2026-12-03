@@ -59,6 +59,9 @@ return [
     // Required for the first registration when set (docs/reference/api.md section 3)
     'setup_token' => env('SETUP_TOKEN'),
 
+    // The read-only web timeline (/login, /timeline, /web/api). false: those addresses answer 404.
+    'web_timeline' => (bool) env('KINLORE_WEB_TIMELINE', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
