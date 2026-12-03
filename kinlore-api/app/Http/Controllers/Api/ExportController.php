@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
 use App\Jobs\BuildExportJob;
 use App\Models\Export;
+use App\Support\FamilyTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,7 +58,7 @@ class ExportController extends Controller
             return ApiResponse::error('Export not found', 404);
         }
 
-        return response()->download($path, 'kinlore-export-'.$export->created_at->format('Y-m-d').'.zip', [
+        return response()->download($path, 'kinlore-export-'.FamilyTime::local($export->created_at)->format('Y-m-d').'.zip', [
             'Content-Type' => 'application/zip',
         ]);
     }

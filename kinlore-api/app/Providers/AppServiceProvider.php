@@ -6,7 +6,9 @@ namespace App\Providers;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Support\FamilyTime;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -23,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // php artisan about: the zone the server found for the family's calendar day
+        AboutCommand::add('Kinlore', fn (): array => ['Family time zone' => FamilyTime::zone()]);
+
         Gate::define('admin', fn (User $user): bool => $user->role === Role::Admin);
 
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));

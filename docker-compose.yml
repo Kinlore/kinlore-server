@@ -123,6 +123,8 @@ services:
       KINLORE_PHP_THREADS: ${KINLORE_PHP_THREADS:-20}
       # The read-only web timeline at /login and /timeline. false: those addresses answer 404.
       KINLORE_WEB_TIMELINE: ${KINLORE_WEB_TIMELINE:-true}
+      # The family time zone, e.g. Europe/Brussels. Empty: the host's zone, from the file mounted at /etc/host-localtime.
+      TZ: ${TZ:-}
 
       # Database Configuration
       DB_CONNECTION: ${DB_CONNECTION:-pgsql}
@@ -164,6 +166,9 @@ services:
     volumes:
       # Persistent storage for uploads and Laravel storage
       - api_storage:/var/www/html/storage
+      # The host's time zone, for the family's calendar day (App\Support\FamilyTime). Linux and macOS have this file;
+      # on Windows, Docker mounts a file of its own Linux machine (UTC): set TZ in .env instead.
+      - /etc/localtime:/etc/host-localtime:ro
       # FrankenPHP's certificates and state. The caddy_* names stay, so certificates survive updates (FrankenPHP is built on Caddy)
       - caddy_data:/data
       - caddy_config:/config

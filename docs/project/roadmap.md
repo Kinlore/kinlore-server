@@ -24,4 +24,4 @@ Open items, most useful first.
 4. Tag one moment to several children, and access per child for each member.
 5. A web app: the read-only [web timeline](/app/web-timeline) comes in the next release, see [Web timeline: action plan](/project/web-timeline-plan). Still open: a list of web sessions in the app, web texts in other languages, and upload from a desktop computer.
 6. Uploads that continue on Android after the system stops the app in the background. iOS does this; on Android the upload starts again when the app opens.
-7. Smaller items: look-back in the time zone of the family (in the app and the web timeline), a "Change password" item for every member, and cleanup of expired invitations.
+7. Smaller items: look-back in the time zone of the family in the app (the server and the web timeline use the host's zone), a "Change password" item for every member, and cleanup of expired invitations.

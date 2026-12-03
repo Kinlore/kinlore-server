@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Policies\KidPolicy;
-use Carbon\Carbon;
+use App\Support\FamilyTime;
 use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
@@ -47,14 +47,14 @@ class Kid extends Model
     protected function age(): Attribute
     {
         return Attribute::make(
-            get: fn (): ?int => $this->date_of_birth ? (int) $this->date_of_birth->diffInYears(Carbon::now()) : null,
+            get: fn (): ?int => $this->date_of_birth ? (int) $this->date_of_birth->diffInYears(FamilyTime::today()) : null,
         );
     }
 
     protected function ageInMonths(): Attribute
     {
         return Attribute::make(
-            get: fn (): ?int => $this->date_of_birth ? (int) $this->date_of_birth->diffInMonths(Carbon::now()) : null,
+            get: fn (): ?int => $this->date_of_birth ? (int) $this->date_of_birth->diffInMonths(FamilyTime::today()) : null,
         );
     }
 
@@ -66,7 +66,8 @@ class Kid extends Model
                 return null;
             }
 
-            $now = Carbon::now();
+            // The family's calendar day, so the age changes at the family's midnight
+            $now = FamilyTime::today();
 
             // Carbon 3 returns floats; whole numbers only
             $years = (int) $dob->diffInYears($now);

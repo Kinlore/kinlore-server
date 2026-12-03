@@ -45,6 +45,7 @@ D1–D8 were approved on 2026-12-03. D9–D16 were decided on 2026-12-03, after 
 | D17 | The web pages use the Kinlore icon as their favicon: the timeline, the sign-in page, and the existing home, setup and invite pages. The source is `assets/brand/kinlore-logo.svg`. | Decided on 2026-12-03. Today `public/favicon.ico` is an empty file, so the pages have no icon. |
 | D18 | After the first admin is set up on `/setup`, the server signs the admin in to the web and opens `/timeline`. The "setup finished" page goes away; the home page `/` keeps the steps to connect the app. | Decided on 2026-12-03, during the build. |
 | D19 | `KINLORE_WEB_TIMELINE` turns the web timeline on or off, for Docker and host installs. The default is on. Off: `/login`, `/timeline` and `/web/api` answer 404, the home page hides its link, and setup ends on the home page. | Decided on 2026-12-03, during the build. The check runs per request, because the Docker image caches the routes at build time. |
+| D20 | The family time zone is the host's zone (the switch that D15 prepared). Docker mounts the host's `/etc/localtime` at `/etc/host-localtime` (Linux and macOS); `TZ` sets it on Windows or overrides it; a host install reads `/etc/localtime`. The database stays in UTC. Ages, look-back, the date filters, the birth date limit, export names, log times and the web timeline (`time.mode` `server`) use it. | Decided on 2026-12-03, after the web build. Not over `/etc/localtime` in the container: the image has a link there, and Docker would write over its target. |
 
 ## Checks done before the build
 
@@ -304,7 +305,7 @@ Add a row for each blocker or question that comes up during the work.
 |---|---|---|---|---|
 | 2026-12-03 | Web sessions are not in the app's list of signed-in devices. | 1 | | Accepted (D10). The admin ends them with `kinlore:end-web-sessions`. A list in the app may come later. |
 | 2026-12-03 | The milestone list and images exist in two repositories. | 1, M | | Decided (D14). Done when task 1.13 and phase M are done. |
-| 2026-12-03 | The family time zone comes only from the browser. | 2 | | Accepted for now (D15). The helper of task 2.10 makes a later switch one change. |
+| 2026-12-03 | The family time zone comes only from the browser. | 2 | | Done (D20): the server sends the host's zone, and the web helper of task 2.10 uses it. |
 | 2026-12-03 | `kinlore-mobile` has no test files. The web ports the age and grid rules without tests to copy. Not a blocker: T2.1 and T2.2 set the expected results. | 2 | | Open: add the same tables to the app later. |
 
 ## Change log of this plan
@@ -312,6 +313,7 @@ Add a row for each blocker or question that comes up during the work.
 | Date | Change |
 |---|---|
 | 2026-12-03 | Plan written and approved. Phase 0 done. |
+| 2026-12-03 | D20 done: `App\Support\FamilyTime` finds the host zone (TZ, then the mounted host file, the `/etc/localtime` link, `/etc/timezone`, a file match by bytes or by rule, then UTC). 297 PHP tests pass, with 8 new ones. Checked on macOS: a host install reads `Europe/Brussels`; Docker with the mount reads `Europe/Brussels`; `TZ` wins; without the mount it is UTC. The host-install test changes the Debian zone and checks it. Windows is not tested: there `TZ` is the documented way. |
 | 2026-12-03 | 7.4 done: 289 PHP tests, 107 Vitest tests, lint, type check, the Docker smoke test (76 of 76) and the host-install test (all steps, 76 of 76 through FrankenPHP and nginx) pass. On Docker, `KINLORE_WEB_TIMELINE=false` gives 404 on `/login`, `/timeline` and `/web/api` while the API works. |
 | 2026-12-03 | Final check (7.1) by sonnet-checker at `high`: nothing serious. The security reading found no write path for a browser session, no authorisation gap and no header injection; range edge cases were probed on the S3 storage. Four small findings, all fixed (7.2): test cache files were tracked in git (now ignored); this page still said "No code is written yet"; sign-out also ended "Keep me signed in" in the member's other browsers (now this browser only, with a test); a refresh with 60 or more loaded pages could hit the request limit (now at most 10 pages, with a test). 289 PHP tests and 107 Vitest tests pass. |
 | 2026-12-03 | Decision D19 added during the build: `KINLORE_WEB_TIMELINE` turns the web timeline on or off, default on. Task 1.16 and test T1.15 done; 288 PHP tests pass. |

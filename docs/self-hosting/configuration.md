@@ -139,6 +139,22 @@ You do not need to change these.
 | `SESSION_DRIVER` | Where browser sessions are kept: the setup page and the [web timeline](#web-timeline-sessions). | `file` |
 | `QUEUE_CONNECTION` | Where background jobs wait for a worker. Keep `database`: the workers read from it. | `database` |
 
+## Time zone {#time-zone}
+
+The server uses the time zone of its host for the family's calendar day: "today", the age of each child, the look-back cards, the date filters, the dates in exports, the times in the logs, and the dates of the web timeline. The database keeps every time in UTC, so a change of the zone never changes stored data.
+
+| Variable | Description | Default |
+|---|---|---|
+| `TZ` | The family time zone, as a name from the [time zone list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), for example `Europe/Brussels`. Set it to choose another zone than the host's, or on Windows. | empty: the host's zone |
+
+How the server finds the zone, by system:
+
+- **Docker on Linux and macOS:** `docker-compose.yml` mounts the host's `/etc/localtime` into the container (at `/etc/host-localtime`, read only). Nothing to set.
+- **Docker on Windows:** Windows has no such file, so the container sees UTC. Set `TZ` in the `.env` file next to `docker-compose.yml`, for example `TZ=Europe/Brussels`.
+- **Host install:** the server reads the host's `/etc/localtime` (set it with `sudo timedatectl set-timezone Europe/Brussels`). You can also set `TZ` in `kinlore-api/.env`.
+
+The server finds the zone once, when its configuration loads. After a change of `TZ` or of the host's zone, restart it: `docker compose up -d`, or on a host install `php artisan config:cache` and `sudo systemctl restart frankenphp kinlore-queue kinlore-queue-default`. To see the zone that the server uses, run `php artisan about --only=kinlore` (see [How to run an Artisan command](/reference/commands#how-to-run-an-artisan-command)).
+
 ## Web timeline {#web-timeline}
 
 | Variable | Description | Default |

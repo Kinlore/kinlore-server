@@ -75,6 +75,8 @@ It reads one small preview per photo, so it can take some minutes on a large lib
 
 The server now has a read-only [web timeline](/app/web-timeline). Members sign in at `/login` with the email and password of the app.
 
+The server now uses the time zone of its host for the family's day: ages, look-back, date filters, export names and log times. Docker on Linux and macOS finds it by itself, after you get the new `docker-compose.yml`. **Docker on Windows:** add `TZ=<your zone>` to `.env`, for example `TZ=Europe/Brussels`. See [Time zone](/self-hosting/configuration#time-zone).
+
 **Host install: install Node.js**
 
 The host install needs Node.js to build the web timeline. Install it once, before you run the update commands:

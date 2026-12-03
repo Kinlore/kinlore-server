@@ -11,6 +11,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\Kid;
 use App\Models\Moment;
 use App\Models\User;
+use App\Support\FamilyTime;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,7 @@ class LookbackController extends Controller
 
     public function index(IndexLookbackRequest $request): JsonResponse
     {
-        $date = Carbon::parse($request->validated('date') ?? today()->toDateString());
+        $date = Carbon::parse($request->validated('date') ?? FamilyTime::today()->toDateString());
         $user = $request->user();
 
         return ApiResponse::success([
@@ -42,17 +43,23 @@ class LookbackController extends Controller
             ? 'to_char('.self::DISPLAY_DATE.", 'MM-DD')"
             : "strftime('%m-%d', ".self::DISPLAY_DATE.')';
 
+        // The database holds UTC, and SQLite cannot change zones: the query takes the UTC days next to the date,
+        // and PHP keeps the moments whose day in the family zone is the date.
+        $days = [$date->copy()->subDay()->format('m-d'), $date->format('m-d'), $date->copy()->addDay()->format('m-d')];
+        $local = fn (Moment $m) => FamilyTime::local($m->display_date);
+
         return Moment::has('kid')
             ->forPayload($user)
             ->whereIn('moment_type', [MomentType::Photo, MomentType::Video, MomentType::Story])
-            ->whereRaw("{$monthDay} = ?", [$date->format('m-d')])
-            ->whereRaw(self::DISPLAY_DATE.' < ?', [$date->copy()->startOfYear()->toDateTimeString()])
+            ->whereRaw("{$monthDay} IN (?, ?, ?)", $days)
+            ->whereRaw(self::DISPLAY_DATE.' < ?', [FamilyTime::startOfDayUtc($date->copy()->startOfYear()->toDateString())->toDateTimeString()])
             ->orderByDate('desc')
             ->get()
-            ->groupBy(fn (Moment $m) => $m->display_date->year)
+            ->filter(fn (Moment $m) => $local($m)->format('m-d') === $date->format('m-d') && $local($m)->year < $date->year)
+            ->groupBy(fn (Moment $m) => $local($m)->year)
             ->map(fn ($moments, $year) => [
                 'years_ago' => $date->year - $year,
-                'date' => $moments->first()->display_date->toDateString(),
+                'date' => $local($moments->first())->toDateString(),
                 'moments' => $moments->take(10)->values()->toArray(),
             ])
             ->values()
@@ -73,7 +80,7 @@ class LookbackController extends Controller
                 ->where('kid_id', $kid->id)
                 ->where('moment_type', MomentType::Photo)
                 ->whereNotNull('exif_date')
-                ->whereDate('exif_date', '>=', $kid->date_of_birth->toDateString());
+                ->where('exif_date', '>=', FamilyTime::startOfDayUtc($kid->date_of_birth->toDateString())->toDateTimeString());
             $then = $photos()->orderBy('exif_date')->first();
             $now = $photos()->orderByDesc('exif_date')->first();
 

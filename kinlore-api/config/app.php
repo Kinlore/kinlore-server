@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Support\FamilyTime;
 
 return [
 
@@ -74,6 +75,10 @@ return [
     */
 
     'timezone' => 'UTC',
+
+    // The family's calendar day: the host's zone (App\Support\FamilyTime::detect). The database stays in UTC (above).
+    // Found once, when the configuration loads or is cached: after a change of the host zone, cache the configuration again.
+    'family_timezone' => FamilyTime::detect(env('TZ') ?: null),
 
     /*
     |--------------------------------------------------------------------------

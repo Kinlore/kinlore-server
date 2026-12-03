@@ -104,7 +104,7 @@ API:
 ## 5. Kids
 
 Kid payload: `{ id, user_id, name, date_of_birth: "YYYY-MM-DD"|null, due_date: "YYYY-MM-DD"|null, avatar_color, age: int|null, age_months: int|null, is_expecting: bool, created_at, updated_at }`.
-- A kid has a `date_of_birth`, or a `due_date` (expecting), or both (once born, the app sets `date_of_birth` and keeps `due_date`). At least one is required. `date_of_birth` may be today or tomorrow, for time zones ahead of the server (`before_or_equal:today`).
+- A kid has a `date_of_birth`, or a `due_date` (expecting), or both (once born, the app sets `date_of_birth` and keeps `due_date`). At least one is required. `date_of_birth` may be today or tomorrow of the family's day (the host's zone, see [Time zone](/self-hosting/configuration#time-zone)), for members in time zones ahead of the server.
 - `age`: whole years, `null` when not born.
 
 ## 6. Moments
@@ -130,7 +130,7 @@ Moment payload (REST and the inside of `data.moment`):
   - **Dates:** an `exif_date` with a time zone offset is stored in UTC.
 - `PUT /v1/moments/{id}`: `title?, description?, exif_date?, milestone_id?, height_cm?, weight_kg?, head_circumference_cm?`. Returns the moment.
 - `DELETE /v1/moments/{id}`.
-- `GET /v1/moments`: filters `kid_id?, kid_ids?, moment_type?` (comma list), `liked?=true` (liked by the caller), `from?, to?` (YYYY-MM-DD on display date), `page?, per_page? (max 100)`. Sorted by display date, newest first. `meta` has the pagination.
+- `GET /v1/moments`: filters `kid_id?, kid_ids?, moment_type?` (comma list), `liked?=true` (liked by the caller), `from?, to?` (YYYY-MM-DD: days in the family time zone, on the display date), `page?, per_page? (max 100)`. Sorted by display date, newest first. `meta` has the pagination.
   - `kid_ids`: the moments of several kids in one request, as a comma list: `kid_ids=a,b,c`. At most 100 ids. Each id must be the UUID of an existing kid, and no id may repeat. Otherwise the answer is `422`.
   - `kid_id` still works for one kid. When a request has both, both filters apply.
 - `GET /v1/moments/{id}`.
@@ -148,7 +148,7 @@ Moment payload (REST and the inside of `data.moment`):
 
 ## 7. Look-back
 
-`GET /v1/lookback?date=YYYY-MM-DD` (the app sends its local date; default: today on the server) →
+`GET /v1/lookback?date=YYYY-MM-DD` (the app sends its local date; default: today in the family time zone). A moment matches when its display date, in the family time zone, has the same month and day; `date` of each year is that day →
 ```json
 { "on_this_day": [ { "years_ago": 1, "date": "2025-11-21", "moments": [ moment, ... ] } ],
   "then_and_now": [ { "kid_id": "…", "kid_name": "Mia", "then": moment, "now": moment } ] }

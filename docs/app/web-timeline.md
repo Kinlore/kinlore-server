@@ -43,7 +43,7 @@ The server owner can change the 2 hours. See [Environment variables](../self-hos
 - **Share a link to a moment** with another member. See [Link to a moment](#link-to-a-moment).
 - **Get the newest moments.** Click **Refresh**. When you come back to the browser tab after more than 5 minutes, the timeline loads again by itself.
 
-The look-back cards use the date of your computer or phone.
+The web timeline uses the time zone of the server for dates, ages and the look-back cards, not the zone of your computer or phone. The person who runs the server sets it; see [Time zone](/self-hosting/configuration#time-zone).
 
 ## What you cannot do
 

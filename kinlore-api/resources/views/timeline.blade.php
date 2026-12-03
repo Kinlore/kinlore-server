@@ -11,7 +11,7 @@
             'csrfToken' => csrf_token(),
             'familyName' => $familyName,
             'locale' => 'en',
-            'time' => ['mode' => 'browser', 'zone' => null],
+            'time' => ['mode' => 'server', 'zone' => \App\Support\FamilyTime::zone()],
             'apiBase' => '/web/api/v1',
             'logoutUrl' => '/logout',
             'loginUrl' => '/login',

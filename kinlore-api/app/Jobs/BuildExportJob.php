@@ -9,6 +9,7 @@ use App\Enums\MomentType;
 use App\Models\Export;
 use App\Models\Kid;
 use App\Models\Moment;
+use App\Support\FamilyTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -111,7 +112,7 @@ class BuildExportJob implements ShouldQueue
 
         $zip->addFromString('kinlore-export.json', $this->json([
             'instance_name' => config('app.name'),
-            'exported_at' => now()->toIso8601String(),
+            'exported_at' => FamilyTime::local(now())->toIso8601String(),
             'kids' => $kids->map(fn (Kid $kid) => [
                 'id' => $kid->id,
                 'name' => $kid->name,
@@ -153,7 +154,8 @@ class BuildExportJob implements ShouldQueue
             throw new \RuntimeException("Original truncated while copying: {$source}");
         }
 
-        $date = $moment->display_date;
+        // Folders and file names use the family's calendar day
+        $date = FamilyTime::local($moment->display_date);
         $ext = pathinfo($source, PATHINFO_EXTENSION) ?: 'bin';
         $name = sprintf('%s/%s/%s_%s_%s.%s', $folder, $date->format('Y'), $date->format('Y-m-d'), $moment->moment_type->value, self::shortId($moment->id), $ext);
         $zip->addFile($temp, $name);

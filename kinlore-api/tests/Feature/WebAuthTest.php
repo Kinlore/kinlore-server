@@ -126,7 +126,7 @@ class WebAuthTest extends TestCase
     public function test_timeline_page_has_the_contract_for_the_web_code(): void
     {
         $this->withoutVite();
-        config(['app.name' => 'Kinlore']);
+        config(['app.name' => 'Kinlore', 'app.family_timezone' => 'Europe/Brussels']);
         $this->member();
         app(FamilyService::class)->rename('The <b>Smiths</b> \'family\'');
         $this->post('/login', ['email' => 'ann@example.test', 'password' => self::PASSWORD]);
@@ -143,7 +143,8 @@ class WebAuthTest extends TestCase
             'csrfToken' => csrf_token(),
             'familyName' => 'The <b>Smiths</b> \'family\'',
             'locale' => 'en',
-            'time' => ['mode' => 'browser', 'zone' => null],
+            // The family zone comes from the server (the host's zone)
+            'time' => ['mode' => 'server', 'zone' => 'Europe/Brussels'],
             'apiBase' => '/web/api/v1',
             'logoutUrl' => '/logout',
             'loginUrl' => '/login',
