@@ -197,6 +197,14 @@ runtime_user php artisan config:cache >/dev/null && runtime_user php artisan rou
 pkill -f 'frankenphp run' && while pgrep -f 'frankenphp run' >/dev/null; do sleep 1; done; start_frankenphp
 curl -fsS http://localhost/api/health; echo
 
+step "12b2. Host time zone: the server follows /etc/localtime after a new config cache"
+runtime_user php artisan about --only=kinlore | grep -q 'Etc/UTC\|UTC'
+ln -sf /usr/share/zoneinfo/Asia/Tokyo /etc/localtime   # what "timedatectl set-timezone Asia/Tokyo" does
+runtime_user php artisan config:cache >/dev/null
+runtime_user php artisan about --only=kinlore | grep -q 'Asia/Tokyo' && echo "family time zone follows the host"
+pkill -f 'frankenphp run' && while pgrep -f 'frankenphp run' >/dev/null; do sleep 1; done; start_frankenphp
+curl -fsS http://localhost/api/health; echo
+
 step "12c. Restore from the backup of step 11, onto an empty media folder"
 # The guide's restore commands; pkill stands in for "systemctl stop kinlore-queue kinlore-queue-default frankenphp"
 pkill -f 'artisan queue:work' || true; pkill -f 'frankenphp run' || true
