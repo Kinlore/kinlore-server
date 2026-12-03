@@ -5,7 +5,12 @@
  */
 import { DateTime } from 'luxon';
 import { i18n } from '../i18n';
-import { calendarDaysBetween, familyNow, toFamilyDateTime, utcCalendarDay } from './familyTime';
+import { calendarDaysBetween, familyNow, familyZone, toFamilyDateTime, utcCalendarDay } from './familyTime';
+
+// Luxon costs about 0.1 ms per moment; a timeline lays out thousands of moments again on every width change.
+// The zone is part of the key, so a change of the family zone never reuses an old result.
+const dateMsCache = new Map<string, number>();
+const monthKeyCache = new Map<string, string>();
 
 /** The kid fields the age labels need, as the API sends them. */
 export type KidDates = { date_of_birth?: string | null; due_date?: string | null };
@@ -21,6 +26,16 @@ const DAY_MS = 86400000;
  * (UTC midnight, or the writer's local midnight from older apps), shown at the family midnight of that day.
  */
 export const momentDateMs = (moment: MomentDates): number => {
+    const key = `${familyZone()}|${moment.moment_type}|${moment.exif_date ?? ''}|${moment.created_at}`;
+    let ms = dateMsCache.get(key);
+    if (ms === undefined) {
+        ms = computeMomentDateMs(moment);
+        dateMsCache.set(key, ms);
+    }
+    return ms;
+};
+
+const computeMomentDateMs = (moment: MomentDates): number => {
     if (moment.moment_type === 'milestone' && moment.exif_date) {
         const nearestDay = Math.round(toFamilyDateTime(moment.exif_date).toMillis() / DAY_MS) * DAY_MS;
         return toFamilyDateTime(utcCalendarDay(nearestDay)).toMillis();
@@ -97,7 +112,15 @@ export const fullDate = (day: string): string => toFamilyDateTime(day).toLocaleS
 export const monthTitle = (atMs: number): string => toFamilyDateTime(atMs).toLocaleString({ month: 'long', year: 'numeric' });
 
 /** The family month of a date in ms, as a stable key: "m-2025-01". */
-export const monthKey = (atMs: number): string => toFamilyDateTime(atMs).toFormat("'m-'yyyy-MM");
+export const monthKey = (atMs: number): string => {
+    const key = `${familyZone()}|${atMs}`;
+    let month = monthKeyCache.get(key);
+    if (month === undefined) {
+        month = toFamilyDateTime(atMs).toFormat("'m-'yyyy-MM");
+        monthKeyCache.set(key, month);
+    }
+    return month;
+};
 
 /** A video length or position in seconds: 42 → "0:42", 65 → "1:05", 3910 → "1:05:10". */
 export const formatDuration = (seconds: number): string => {

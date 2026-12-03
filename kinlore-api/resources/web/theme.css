@@ -193,4 +193,14 @@
     body {
         @apply bg-background font-sans text-body text-text-primary antialiased;
     }
+
+    /* A visible keyboard focus on every control; the mouse shows none. */
+    :focus-visible {
+        outline: 2px solid var(--kl-primary);
+        outline-offset: 2px;
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
 }
