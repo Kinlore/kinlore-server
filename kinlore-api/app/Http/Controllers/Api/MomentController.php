@@ -22,6 +22,8 @@ use App\Services\MomentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -142,29 +144,108 @@ class MomentController extends Controller
     {
         try {
             $file = $this->momentService->serveFile($moment, $type);
-            $headers = [
-                'Content-Type' => $file['mime_type'],
-                'Content-Length' => $file['size'],
-                'Cache-Control' => 'private, max-age=3600',
-            ];
-
-            if (isset($file['stream'])) {
-                return response()->stream(function () use ($file): void {
-                    try {
-                        fpassthru($file['stream']);
-                    } finally {
-                        // Also when the phone drops the connection in the middle of a download
-                        fclose($file['stream']);
-                    }
-                }, 200, $headers);
-            }
-
-            return response($file['content'], 200, $headers);
         } catch (\InvalidArgumentException $e) {
             return ApiResponse::error($e->getMessage(), 400);
         } catch (\RuntimeException $e) {
             return ApiResponse::error($e->getMessage(), 404);
         }
+
+        $headers = [
+            'Content-Type' => $file['mime_type'],
+            'Content-Length' => $file['size'],
+            'Cache-Control' => 'private, max-age=3600',
+        ];
+
+        if (! isset($file['open'])) {
+            return response($file['content'], 200, $headers);
+        }
+
+        return $this->originalResponse($request, $moment, $file, $headers);
+    }
+
+    /**
+     * The original file as a stream. A download can resume: one byte range per request (docs/reference/api.md section 6).
+     *
+     * @param  array{open: \Closure(int, ?int): mixed, size: int, mime_type: string}  $file
+     * @param  array<string, mixed>  $headers
+     */
+    private function originalResponse(ServeMomentFileRequest $request, Moment $moment, array $file, array $headers): Response
+    {
+        $size = $file['size'];
+        $etag = sprintf('"%s-%d-%d"', $moment->id, $size, $moment->updated_at?->getTimestamp() ?? 0);
+        $lastModified = ($moment->updated_at ?? now())->toRfc7231String();
+        $headers += ['Accept-Ranges' => 'bytes', 'ETag' => $etag, 'Last-Modified' => $lastModified];
+
+        if ($request->boolean('download')) {
+            // No path parts: "../x.jpg" becomes "x.jpg"
+            $name = Str::afterLast(str_replace('\\', '/', (string) $moment->original_filename), '/');
+            $name = in_array($name, ['', '.', '..'], true) ? 'original' : $name;
+            $fallback = preg_replace('/[^\x20-\x7E]|[%\/\\\\"]/', '_', Str::ascii($name)) ?: 'original';
+            $headers['Content-Disposition'] = HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $name, $fallback);
+        }
+
+        $range = self::byteRange($request, $size, $etag, $lastModified);
+        if ($range === false) {
+            return ApiResponse::error('Range not satisfiable', 416)->header('Content-Range', "bytes */{$size}");
+        }
+
+        [$start, $end] = $range ?? [0, $size - 1];
+        $length = $end - $start + 1;
+        $status = $range === null ? 200 : 206;
+        $headers['Content-Length'] = $length;
+        if ($range !== null) {
+            $headers['Content-Range'] = "bytes {$start}-{$end}/{$size}";
+        }
+
+        if ($request->isMethod('HEAD')) {
+            return response('', $status, $headers);
+        }
+
+        $stream = $range === null ? ($file['open'])() : ($file['open'])($start, $end);
+        if (! is_resource($stream)) {
+            return ApiResponse::error('File not found', 404);
+        }
+
+        return response()->stream(function () use ($stream, $length): void {
+            try {
+                $output = fopen('php://output', 'wb');
+                stream_copy_to_stream($stream, $output, $length);
+                fclose($output);
+            } finally {
+                // Also when the phone drops the connection in the middle of a download
+                fclose($stream);
+            }
+        }, $status, $headers);
+    }
+
+    /**
+     * The byte range a request asks for: [start, end], null for the whole file, or false when it starts past the end.
+     * Only one range of the form a-b, a- or -n. Several ranges, a bad header or an old If-Range give the whole file.
+     *
+     * @return array{int, int}|false|null
+     */
+    private static function byteRange(Request $request, int $size, string $etag, string $lastModified): array|false|null
+    {
+        $ifRange = $request->header('If-Range');
+        if (! preg_match('/^bytes=(\d*)-(\d*)$/', trim((string) $request->header('Range')), $m)
+            || $m[1].$m[2] === ''
+            || ($ifRange !== null && $ifRange !== $etag && $ifRange !== $lastModified)) {
+            return null;
+        }
+
+        if ($m[1] === '') {
+            // The last n bytes
+            $suffix = (int) $m[2];
+
+            return $suffix === 0 || $size === 0 ? false : [max(0, $size - $suffix), $size - 1];
+        }
+
+        $start = (int) $m[1];
+        if ($m[2] !== '' && (int) $m[2] < $start) {
+            return null; // not a valid range: ignore it
+        }
+
+        return $start >= $size ? false : [$start, $m[2] === '' ? $size - 1 : min((int) $m[2], $size - 1)];
     }
 
     /**

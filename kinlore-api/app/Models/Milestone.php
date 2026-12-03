@@ -25,7 +25,7 @@ class Milestone extends Model
 {
     use HasFactory;
 
-    // ids are string keys from database/seeders/milestones.json
+    // ids are string keys from resources/milestones/milestones.json
     public $incrementing = false;
 
     protected $keyType = 'string';

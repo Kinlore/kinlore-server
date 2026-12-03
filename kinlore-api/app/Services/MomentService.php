@@ -698,6 +698,10 @@ class MomentService
             $query->where('kid_id', $filters['kid_id']);
         }
 
+        if (! empty($filters['kid_ids'])) {
+            $query->whereIn('kid_id', $filters['kid_ids']);
+        }
+
         if (! empty($filters['moment_type'])) {
             $query->whereIn('moment_type', explode(',', $filters['moment_type']));
         }
@@ -780,10 +784,11 @@ class MomentService
 
         $size = $this->storage->size($path);
 
-        // An original can be a video larger than PHP memory, so it goes out as a stream
+        // An original can be a video larger than PHP memory, so it goes out as a stream.
+        // The caller opens it, from byte $start to $end, once it knows which part of the file to send.
         if ($type === 'original') {
             return [
-                'stream' => $this->storage->disk()->readStream($path),
+                'open' => fn (int $start = 0, ?int $end = null): mixed => $this->storage->readStream($path, $start, $end),
                 'size' => $size,
                 'mime_type' => $moment->mime_type ?? 'application/octet-stream',
             ];

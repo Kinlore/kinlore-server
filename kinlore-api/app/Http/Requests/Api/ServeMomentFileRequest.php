@@ -19,4 +19,13 @@ class ServeMomentFileRequest extends FormRequest
 
         return $this->route('type') !== 'original' || $this->user()->hasPermission('download');
     }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            // ?download=1: the browser saves the original under its own file name
+            'download' => 'nullable|boolean',
+        ];
+    }
 }

@@ -43,6 +43,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // "Keep me signed in" on the web timeline: 30 days, in minutes
+            'remember' => 43200,
         ],
     ],
 

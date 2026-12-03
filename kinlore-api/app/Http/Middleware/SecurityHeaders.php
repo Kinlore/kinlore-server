@@ -28,7 +28,8 @@ class SecurityHeaders
         // Allow scripts/styles from self, allow images from self and data: (for base64)
         // Allow media from self and blob: (for HLS)
         // Allows connect from self and specialized endpoints
-        $csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; media-src 'self' blob: data: https:;";
+        // Allow workers from self and blob: (hls.js in the web timeline)
+        $csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; media-src 'self' blob: data: https:; worker-src 'self' blob:;";
 
         $response->headers->set('Content-Security-Policy', $csp);
 

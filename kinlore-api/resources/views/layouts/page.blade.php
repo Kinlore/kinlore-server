@@ -15,6 +15,7 @@
         li { margin: .5rem 0; }
         label { display: block; font-weight: 600; margin-top: 1rem; }
         input { box-sizing: border-box; width: 100%; padding: .7rem .75rem; margin-top: .25rem; border: 1px solid GrayText; border-radius: .4rem; font: inherit; background: Field; color: FieldText; }
+        .check input { width: auto; margin: 0 .5rem 0 0; }
         input[aria-invalid="true"] { border: 2px solid var(--error); }
         input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
         .hint { font-size: .9rem; margin: .25rem 0 0; }
