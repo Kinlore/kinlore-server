@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Proves docs/self-hosting/bare-metal.md (the export of the two 300 MB test videos needs several minutes on a small machine): runs the guide's commands on a clean Debian 13 in a throwaway
 # container (no Docker Compose, no services of this repo), then runs the end-to-end smoke test
-# against the result, once through Caddy and once through nginx.
+# against the result, once through FrankenPHP and once through nginx in front of it.
 # Usage: scripts/test-bare-metal.sh        Needs: docker.
 # The inner script comes in on stdin, so every command that reads stdin gets -nostdin or </dev/null.
-# A container has no systemd, so the script starts PHP-FPM, the web servers and the two queue
+# A container has no systemd, so the script starts FrankenPHP, nginx and the two queue
 # workers by hand; every other command is the one in the guide.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,16 +15,23 @@ step() { echo; echo "=== $*"; }
 
 step "1. Packages"
 apt-get update -qq
-# Debian has no PHP 8.5 package yet: add the PHP package source, as the guide does
-apt-get install -y -qq curl ca-certificates lsb-release >/dev/null
-curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb
-dpkg -i /tmp/debsuryorg-archive-keyring.deb >/dev/null
-echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list
+# The FrankenPHP package source of the guide: FrankenPHP and thread-safe PHP 8.5
+apt-get install -y -qq curl ca-certificates >/dev/null
+VERSION=85
+mkdir -p /etc/apt/keyrings
+curl -fsSL https://pkg.henderkes.com/api/packages/${VERSION}/debian/repository.key -o /etc/apt/keyrings/static-php${VERSION}.asc
+echo "deb [signed-by=/etc/apt/keyrings/static-php${VERSION}.asc] https://pkg.henderkes.com/api/packages/${VERSION}/debian php-zts main" > /etc/apt/sources.list.d/static-php${VERSION}.list
 apt-get update -qq
-apt-get install -y -qq php8.5-fpm php8.5-cli php8.5-sqlite3 php8.5-pgsql php8.5-gd php8.5-zip \
-  php8.5-intl php8.5-mbstring php8.5-bcmath php8.5-xml php8.5-curl \
-  ffmpeg libheif-examples composer git unzip curl jq uuid-runtime sqlite3 rsync caddy nginx >/dev/null
+apt-get install -y -qq frankenphp php-zts-cli php-zts-pdo-sqlite php-zts-pdo-pgsql php-zts-gd php-zts-zip \
+  php-zts-intl php-zts-mbstring php-zts-bcmath php-zts-xml php-zts-curl php-zts-exif php-zts-pcntl php-zts-fileinfo \
+  ffmpeg libheif-examples git unzip curl sqlite3 rsync >/dev/null
+# Composer from getcomposer.org, as the guide does: Debian's composer package brings a second PHP
+(cd /tmp && curl -fsSLO https://getcomposer.org/download/latest-stable/composer.phar \
+  && curl -fsSL https://getcomposer.org/download/latest-stable/composer.phar.sha256sum | sha256sum -c \
+  && install -m 755 composer.phar /usr/local/bin/composer && rm composer.phar)
 command -v heif-dec >/dev/null   # the HEIC decoder of the guide's package list
+php -v | head -1; frankenphp version
+apt-get install -y -qq jq uuid-runtime >/dev/null   # test only: the smoke test needs them
 apt-get install -y -qq procps >/dev/null   # test only: pkill and pgrep stand in for systemctl stop (a real Debian host has them)
 
 step "2. Code and data folders"
@@ -45,9 +52,8 @@ chown -R www-data:www-data storage bootstrap/cache
 chown root:www-data .env && chmod 640 .env
 
 step "4. PHP limits"
-cp ../deploy/bare-metal/php-kinlore.ini /etc/php/8.5/fpm/conf.d/99-kinlore.ini
-cp ../deploy/bare-metal/php-kinlore.ini /etc/php/8.5/cli/conf.d/99-kinlore.ini
-cp ../deploy/bare-metal/php-fpm-kinlore.conf /etc/php/8.5/fpm/pool.d/zz-kinlore.conf
+cp ../deploy/bare-metal/php-kinlore.ini /etc/php-zts/conf.d/99-kinlore.ini
+test "$(php -r 'echo ini_get("upload_max_filesize");')" = 512M
 
 step "5. Database"
 # Not exported: the admin comes from the setup page in step 8b, not from the seeder
@@ -57,16 +63,32 @@ runuser -u www-data -- php artisan config:cache
 runuser -u www-data -- php artisan route:cache
 runuser -u www-data -- php artisan view:cache
 
-step "6. PHP-FPM (systemd does this on a real host)"
-mkdir -p /run/php && php-fpm8.5 --daemonize
+step "6. FrankenPHP"
+mkdir -p /etc/systemd/system/frankenphp.service.d
+cp ../deploy/bare-metal/frankenphp-kinlore.conf /etc/systemd/system/frankenphp.service.d/kinlore.conf
+# Both site blocks at once: ":80" for the home-network way, and the nginx block for step 7
+sed -e 's#^photos.example.com {#:80 {#' -e '/^# http:\/\/:28461 {/,/^# }/s/^# //' ../deploy/bare-metal/Caddyfile > /etc/frankenphp/Caddyfile
+grep -q '^http://:28461 {' /etc/frankenphp/Caddyfile
+frankenphp validate --config /etc/frankenphp/Caddyfile >/dev/null 2>&1
+# What systemd does on a real host with the package unit and the drop-in: the user, the folder
+# (StateDirectory), the environment and the right to use port 80 (AmbientCapabilities)
+DROPIN=/etc/systemd/system/frankenphp.service.d/kinlore.conf
+test "$(sed -n 's/^User=//p' $DROPIN)" = www-data
+mkdir -p /var/lib/frankenphp && chown www-data:www-data /var/lib/frankenphp
+start_frankenphp() {
+  # shellcheck disable=SC2046
+  (cd /var/lib/frankenphp && env $(sed -n 's/^Environment=//p' $DROPIN | tr '\n' ' ') \
+    setpriv --reuid=www-data --regid=www-data --init-groups --inh-caps=+net_bind_service --ambient-caps=+net_bind_service \
+    frankenphp run --config /etc/frankenphp/Caddyfile >>/var/log/frankenphp.log 2>&1 &)
+  for _ in $(seq 1 30); do curl -fsS -o /dev/null http://localhost/api/health 2>/dev/null && return; sleep 1; done
+  tail -40 /var/log/frankenphp.log; return 1
+}
+start_frankenphp
+ps -o user=,args= -C frankenphp | head -1
+grep -q 'worker' /var/log/frankenphp.log && echo "worker mode is on"
 
-step "7a. Caddy"
-usermod -aG www-data caddy
-sed 's#^photos.example.com {#:80 {#' ../deploy/bare-metal/Caddyfile > /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1
-runuser -u caddy -g caddy -G www-data -- caddy start --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1
-
-step "7b. nginx (second web server, on port 8081, to prove that config too)"
+step "7. nginx in front of FrankenPHP (on port 8081 here, as port 80 is FrankenPHP's)"
+apt-get install -y -qq nginx >/dev/null   # after FrankenPHP is configured, as in the guide
 sed -e 's#listen 80;#listen 8081;#' -e 's#listen \[::\]:80;##' -e 's#server_name photos.example.com;#server_name _;#' \
   ../deploy/bare-metal/nginx.conf > /etc/nginx/sites-available/kinlore
 ln -sf /etc/nginx/sites-available/kinlore /etc/nginx/sites-enabled/kinlore && rm -f /etc/nginx/sites-enabled/default
@@ -156,13 +178,15 @@ step "12b. Update commands (all but 'git pull')"
 composer install --no-dev --optimize-autoloader --no-interaction --quiet
 runtime_user php artisan migrate --force | tail -1
 runtime_user php artisan config:cache >/dev/null && runtime_user php artisan route:cache >/dev/null && runtime_user php artisan view:cache >/dev/null
+# The guide's "systemctl restart frankenphp": the worker keeps the code in memory
+pkill -f 'frankenphp run' && while pgrep -f 'frankenphp run' >/dev/null; do sleep 1; done; start_frankenphp
 curl -fsS http://localhost/api/health; echo
 
 step "12c. Restore from the backup of step 11, onto an empty media folder"
-# The guide's restore commands; pkill stands in for "systemctl stop kinlore-queue kinlore-queue-default php8.5-fpm"
-pkill -f 'artisan queue:work' || true; pkill -f php-fpm || true
-for _ in $(seq 1 60); do pgrep -f 'artisan queue:work|php-fpm' >/dev/null || break; sleep 1; done
-if pgrep -f 'artisan queue:work|php-fpm' >/dev/null; then echo "workers or PHP-FPM did not stop" >&2; exit 1; fi
+# The guide's restore commands; pkill stands in for "systemctl stop kinlore-queue kinlore-queue-default frankenphp"
+pkill -f 'artisan queue:work' || true; pkill -f 'frankenphp run' || true
+for _ in $(seq 1 60); do pgrep -f 'artisan queue:work|frankenphp run' >/dev/null || break; sleep 1; done
+if pgrep -f 'artisan queue:work|frankenphp run' >/dev/null; then echo "workers or FrankenPHP did not stop" >&2; exit 1; fi
 rm -rf /var/lib/kinlore/media/*   # a lost media disk
 rm -f /var/lib/kinlore/database.sqlite-wal /var/lib/kinlore/database.sqlite-shm
 cp /tmp/kinlore-backup/database.sqlite /var/lib/kinlore/database.sqlite
@@ -172,7 +196,7 @@ chown -R www-data:www-data /var/lib/kinlore
 chown root:www-data /srv/kinlore/kinlore-api/.env
 runtime_user php artisan migrate --force | tail -1
 runtime_user php artisan config:cache >/dev/null
-php-fpm8.5 --daemonize; start_workers; sleep 2
+start_frankenphp; start_workers; sleep 2
 # The backup is older than the password reset of step 12: only the restored database knows the first password
 TOKEN=$(curl -fsS -X POST http://localhost/api/auth/login -H 'Content-Type: application/json' -H 'Accept: application/json' \
   -d "{\"email\":\"$SEED_USER_EMAIL\",\"password\":\"$SEED_USER_PASSWORD\"}" | jq -r .data.token)
@@ -181,11 +205,11 @@ test -n "$TOKEN"; test "$TOKEN" != null; echo "restored database is served"
 GOT=$(curl -fsS -o /dev/null -w '%{size_download}' -H "Authorization: Bearer $TOKEN" "http://localhost/api/v1/moments/$MID/file/original")
 test "$GOT" = "$SIZE"; echo "restored media is served"
 
-step "13. End-to-end smoke test through Caddy"
+step "13. End-to-end smoke test through FrankenPHP"
 sleep 61   # sign-in limit: 5 per minute
 SMOKE_EXPORT_WAIT=900 bash /srv/kinlore/scripts/smoke-test.sh http://localhost "$SEED_USER_EMAIL" "$SEED_USER_PASSWORD" </dev/null | grep -A2 -E "FAIL|Passed:"
 
-step "14. End-to-end smoke test through nginx"
+step "14. End-to-end smoke test through nginx in front of FrankenPHP"
 sleep 61
 SMOKE_EXPORT_WAIT=900 bash /srv/kinlore/scripts/smoke-test.sh http://localhost:8081 "$SEED_USER_EMAIL" "$SEED_USER_PASSWORD" </dev/null | grep -A2 -E "FAIL|Passed:"
 

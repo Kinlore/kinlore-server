@@ -10,7 +10,7 @@ Kinlore is a self-hosted family photo journal. One Kinlore server holds **one fa
 - **Invited members.** Everyone else joins with an invitation from the admin. An invitation gives the role `partner` or `family`.
 - **Shared family data.** All members see all children and all moments.
 - **Roles and permissions.** A partner can add and change everything. A family member can view, and can add moments, like, comment and download when the admin allows it. The full rules are in [API rules, section 1](/reference/api#_1-roles-and-permissions).
-- **Two ways to run it.** With Docker (PostgreSQL, SeaweedFS, Caddy with optional built-in HTTPS), see [Install with Docker](/self-hosting/docker). Or directly on a Linux host, where SQLite and the local disk are enough, see [Install without Docker](/self-hosting/bare-metal).
+- **Two ways to run it.** With Docker (PostgreSQL, SeaweedFS, FrankenPHP with optional built-in HTTPS), see [Install with Docker](/self-hosting/docker). Or directly on a Linux host, where SQLite and the local disk are enough, see [Install without Docker](/self-hosting/bare-metal).
 
 A family that wants a second space runs a second server. The app can hold several servers, one family each, and switch between them.
 

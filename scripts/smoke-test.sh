@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end check of a running Kinlore API against docs/reference/api.md.
 # Usage: scripts/smoke-test.sh <base url> <admin email> <admin password>
-#   e.g. scripts/smoke-test.sh http://localhost:8088 admin@example.test 'TestPassword123!'
+#   e.g. scripts/smoke-test.sh http://localhost:28461 admin@example.test 'TestPassword123!'
 # Optional: SMOKE_EXPORT_WAIT=<seconds> when the instance already holds large videos.
 # Needs: curl, jq, uuidgen. Video checks need ffmpeg, or a test video in SMOKE_VIDEO=/path/to/file.mp4.
 # It creates test data (kids, moments, one invited user). Use it on a test instance only.

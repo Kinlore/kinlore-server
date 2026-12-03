@@ -111,7 +111,7 @@ class AuthService
         $path = storage_path(self::SETUP_TOKEN_FILE);
         if (! is_file($path) && ($temp = tempnam(dirname($path), 'setup-token-')) !== false) {
             file_put_contents($temp, Str::random(40));
-            // Owned like its folder, so PHP-FPM can read and delete it when root ran the command.
+            // Owned like its folder, so the web server (www-data) can read and delete it when root ran the command.
             @chown($temp, (int) fileowner(dirname($path)));
             // link() fails when the file exists, so parallel callers all end with the first token.
             @link($temp, $path);

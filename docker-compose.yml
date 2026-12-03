@@ -88,7 +88,7 @@ services:
     networks:
       - kinlore-network
 
-  # Laravel API (Caddy + PHP-FPM + queue worker)
+  # Laravel API (FrankenPHP in worker mode + queue workers)
   api:
     build:
       context: ./kinlore-api
@@ -114,11 +114,13 @@ services:
       APP_KEY: ${APP_KEY:?Set APP_KEY in the .env file next to docker-compose.yml}
       APP_DEBUG: ${APP_DEBUG:-false}
       APP_URL: ${APP_URL:-http://localhost:28461}
-      # Your public host name: Caddy in this container then gets a certificate and serves HTTPS. Empty: plain HTTP.
+      # Your public host name: FrankenPHP in this container then gets a certificate and serves HTTPS. Empty: plain HTTP.
       KINLORE_DOMAIN: ${KINLORE_DOMAIN:-}
       # Empty: the setup page asks for a generated token, printed in the log at start
       SETUP_TOKEN: ${SETUP_TOKEN:-}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+      # Most PHP threads at once; each upload holds one. Lower it on a machine with little memory (docs/self-hosting/troubleshooting.md)
+      KINLORE_PHP_THREADS: ${KINLORE_PHP_THREADS:-20}
 
       # Database Configuration
       DB_CONNECTION: ${DB_CONNECTION:-pgsql}
@@ -163,7 +165,7 @@ services:
     volumes:
       # Persistent storage for uploads and Laravel storage
       - api_storage:/var/www/html/storage
-      # Caddy's certificates and state
+      # FrankenPHP's certificates and state. The caddy_* names stay, so certificates survive updates (FrankenPHP is built on Caddy)
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
@@ -176,7 +178,7 @@ services:
     networks:
       - kinlore-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:28463/api/health"]
       interval: 30s
       timeout: 3s
       retries: 3

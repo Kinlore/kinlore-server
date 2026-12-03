@@ -42,7 +42,7 @@ Without Docker, the guide [Install without Docker](./bare-metal.md) sets up HTTP
 
 ## Built-in HTTPS
 
-The API container has its own web server, Caddy. Caddy gets a certificate from Let's Encrypt and renews it by itself.
+The API container has its own web server, FrankenPHP. FrankenPHP gets a certificate from Let's Encrypt and renews it by itself.
 
 1. Set these lines in `.env` next to `docker-compose.yml`:
    ```ini [.env]
@@ -57,10 +57,10 @@ The API container has its own web server, Caddy. Caddy gets a certificate from L
    docker compose up -d
    ```
 
-The server now uses ports 80 and 443. Caddy keeps the certificate in its data folder, so it survives a restart.
+The server now uses ports 80 and 443. FrankenPHP keeps the certificate in its data folder, so it survives a restart.
 
 ::: tip Test on your own computer
-Use `KINLORE_DOMAIN=localhost`. Caddy then makes its own certificate. Browsers and phones do not trust it, but you can test the setup.
+Use `KINLORE_DOMAIN=localhost`. FrankenPHP then makes its own certificate. Browsers and phones do not trust it, but you can test the setup.
 :::
 
 ## Behind a reverse proxy on this machine
@@ -265,14 +265,11 @@ The server then trusts the new gateway by itself.
 
 ## Install without Docker
 
-The guide [Install without Docker](./bare-metal.md) sets up HTTPS in step 6. Caddy gets a certificate by itself, and nginx gets one with `certbot`.
+The guide [Install without Docker](./bare-metal.md) sets up HTTPS in step 6. FrankenPHP gets a certificate by itself. If you put nginx in front, nginx gets one with `certbot`.
 
-If the machine already runs a reverse proxy for other sites, you have two choices:
+If the machine already runs a reverse proxy for other sites, add Kinlore to that proxy. Let FrankenPHP listen on `127.0.0.1:28461`, with the nginx block at the end of `/etc/frankenphp/Caddyfile`. Then let your proxy pass the requests to that address.
 
-- Add Kinlore to that proxy, and let it pass the requests to the web server of step 6 on another port.
-- Serve Kinlore from that proxy directly, with the settings of the files in `deploy/bare-metal/`.
-
-The proxy must do the things in [What your proxy must do](#what-your-proxy-must-do). `TRUSTED_PROXIES=127.0.0.1` in `kinlore-api/.env` trusts a proxy on the same machine. For a proxy on another machine, put its address there. Run `sudo -u www-data php artisan config:cache` after the change.
+The proxy must do the things in [What your proxy must do](#what-your-proxy-must-do). `TRUSTED_PROXIES=127.0.0.1` in `kinlore-api/.env` trusts a proxy on the same machine. For a proxy on another machine, put its address there. Run `sudo -u www-data php artisan config:cache` and `sudo systemctl restart frankenphp` after the change.
 
 ## Check that it worked
 
@@ -290,7 +287,7 @@ Then play a video in the app. A video plays only when its links use `https`.
 
 ## When it does not work
 
-- **Caddy gets no certificate.** The host name does not point at the server, or port 80 or 443 is closed. Read the log: `docker compose logs api`. Without Docker: `journalctl -u caddy -n 50`.
+- **The server gets no certificate.** The host name does not point at the server, or port 80 or 443 is closed. Read the log: `docker compose logs api`. Without Docker: `journalctl -u frankenphp -n 50`.
 - **`docker compose up` stops with an error about `!override`.** Docker Compose is older than 2.24.4. Update Docker.
 - **`docker compose up` stops with `address already in use` on port 80.** `.env` still has `APP_PORT=80`. Remove the line, so the API uses port 28461.
 - **The proxy shows "502 Bad Gateway".** The API is not running, or the proxy uses the wrong port. Run `curl -fsS http://127.0.0.1:28461/api/health` on the server.

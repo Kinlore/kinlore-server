@@ -8,8 +8,8 @@ One Kinlore deployment holds one family. It has these parts:
 
 | Part | Docker install | Host install |
 |---|---|---|
-| Web server | Caddy, inside the API container | Caddy or nginx on the host |
-| Application | Laravel 13 on PHP-FPM (PHP 8.5) | the same |
+| Web server | FrankenPHP, inside the API container | FrankenPHP on the host, optionally with nginx in front |
+| Application | Laravel 13 in FrankenPHP worker mode, through Laravel Octane (PHP 8.5) | the same |
 | Queue workers | two inside the API container, started by supervisord: one for videos, one for exports | two `systemd` services (`kinlore-queue` for videos, `kinlore-queue-default` for exports) |
 | Database | PostgreSQL 18 | SQLite (default) or PostgreSQL |
 | Media storage | SeaweedFS, through its S3 API | the local disk (default) or any S3 storage |
@@ -23,8 +23,8 @@ The mobile app ([kinlore-mobile](https://github.com/Kinlore/kinlore-mobile)) is 
       | HTTPS /api/...         | /, /setup, /invite/{token}
       v                        v
   +-----------------------------------+
-  | Caddy (or nginx)                  |
-  |   -> PHP-FPM -> Laravel           |
+  | FrankenPHP (or nginx in front)    |
+  |   -> Laravel worker (Octane)      |
   +-----------------------------------+
       |             |             |
       v             v             v
@@ -38,8 +38,8 @@ The mobile app ([kinlore-mobile](https://github.com/Kinlore/kinlore-mobile)) is 
 
 ## Request path
 
-1. The web server receives the request. With `KINLORE_DOMAIN` set, Caddy in the API container gets its own HTTPS certificate. Otherwise it serves plain HTTP for a reverse proxy in front.
-2. The web server passes PHP requests to PHP-FPM. The document root is `kinlore-api/public`.
+1. The web server receives the request. With `KINLORE_DOMAIN` set, FrankenPHP in the API container gets its own HTTPS certificate. Otherwise it serves plain HTTP for a reverse proxy in front.
+2. FrankenPHP serves the files in `kinlore-api/public` as they are. It passes every other request to the Laravel worker. The worker boots Laravel once per PHP thread, not once per request.
 3. Laravel routes the request. API routes are in `kinlore-api/routes/api.php` under `/api`. The browser pages are in `kinlore-api/routes/web.php`.
 4. Most API routes need a Sanctum bearer token. The app gets the token at sign-in.
 5. A form request class in `app/Http/Requests` validates the input. A policy in `app/Policies` or `User::hasPermission()` checks the role and permissions.
@@ -113,7 +113,7 @@ Times in sync payloads are milliseconds since the epoch. The full rules are in [
 | `kinlore-api/routes` | API routes and browser pages |
 | `kinlore-api/database` | Migrations, factories, seeders, milestone list |
 | `kinlore-api/tests` | Unit and feature tests |
-| `kinlore-api/docker` | Caddy, supervisord, PHP and entrypoint files of the Docker image |
+| `kinlore-api/docker` | FrankenPHP (`Caddyfile`), supervisord, PHP and entrypoint files of the Docker image |
 | `kinlore-api/openapi.yaml` | OpenAPI description of the API |
 | `deploy/bare-metal` | Configuration files for a host install |
 | `scripts` | End-to-end test and host-install test |

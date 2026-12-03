@@ -22,5 +22,6 @@ services:
   api:
     volumes:
       - ${DATA_LOCATION:-/srv/data/kinlore}/api/storage:/var/www/html/storage
+      # FrankenPHP certificates; the folder keeps the name caddy (FrankenPHP is built on Caddy)
       - ${DATA_LOCATION:-/srv/data/kinlore}/caddy/data:/data
       - ${DATA_LOCATION:-/srv/data/kinlore}/caddy/config:/config
