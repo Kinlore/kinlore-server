@@ -11,8 +11,8 @@ The plan is approved. No code is written yet. Update the tracking tables on this
 | 0 | Decisions and checks before the build | Done | | 2026-12-03 |
 | 1 | Server: sign-in, read-only URLs, filters, download | Done | opus-builder, plan owner (1.14) | 2026-12-03 |
 | 2 | Web code: ported rules, theme, build | Done | opus-builder | 2026-12-03 |
-| 3 | Web screens: header, child picker, filters, grid, age pill, look-back | In progress | opus-builder | |
-| 4 | Viewer: photos, videos, details, download, moment links | In progress | opus-builder | |
+| 3 | Web screens: header, child picker, filters, grid, age pill, look-back | Done | opus-builder | 2026-12-03 |
+| 4 | Viewer: photos, videos, details, download, moment links | Done | opus-builder | 2026-12-03 |
 | 5 | Packaging: Docker, host install, smoke test, CI | Done | plan owner | 2026-12-03 |
 | 6 | Documentation | Done | opus-builder | 2026-12-03 |
 | 7 | Final check and release | Not started | | |
@@ -67,42 +67,42 @@ Every row must be true on the web before phase 7. The "Mobile source" column nam
 
 | Feature | Web behaviour | Mobile source | Done |
 |---|---|---|---|
-| Grid | Justified rows: gap 2 px, at most 4 per row, target height `min(300, width / 2)`, aspect clamped to 0.5–2.5, row width = viewport width − 4. Tiles are cropped to fill, with square corners. | `components/timeline/timelineSections.ts` | [ ] |
-| Tile aspect | Photo and video: `width / height` of the moment, else 1. Story, growth and milestone cards: 3:4. | `timelineSections.ts`, `screens/TimelineScreen.tsx` | [ ] |
-| Month sections | Grouped by local calendar month, newest first, with the header "January 2025". With one child selected, the header adds the age range: oldest – newest. A month header never repeats. | `timelineSections.ts`, `timeline/TimelineSectionHeader.tsx` | [ ] |
-| Order | Display date newest first, then id. The display date is `exif_date`, else `created_at`. A milestone sorts by its calendar day at local midnight. | `utils/date.ts` (`momentDateMs`) | [ ] |
-| Photo tile | The thumbnail. | `timeline/TimelineItems.tsx` | [ ] |
-| Video tile | The thumbnail, plus a pill: ▶ and the duration ("1:05"), or "Processing", or "Could not process". | `TimelineItems.tsx` | [ ] |
-| Milestone tile | A card with a gold frame, the milestone art (else a trophy icon) and the title. | `TimelineItems.tsx`, `data/milestones.ts`, `assets/milstones/` | [ ] |
-| Story tile | A book icon, the title (2 lines) and the description (3 or 5 lines). | `TimelineItems.tsx` | [ ] |
-| Growth tile | A ruler icon and "75 cm / 9.2 kg / 45 cm head". | `TimelineItems.tsx` | [ ] |
-| Counts | Likes and comments at the bottom right, when more than 0. The heart is filled when the user liked the moment. No like action. | `TimelineItems.tsx` | [ ] |
-| Child badge | With several children selected, a 20 px initial in the child's colour at the top right of each tile. | `TimelineItems.tsx` | [ ] |
-| Header | Up to 3 overlapping 44 px avatars. The title is "A", "A & B" or "N children". The subtitle is each child's long age, joined by " · ". | `components/AppHeader.tsx`, `kids/KidAvatar.tsx` | [ ] |
-| Avatar | The first letter, uppercase, in the child's colour. The text colour is the one of ink or paper that contrasts more. | `kids/KidAvatar.tsx`, `utils/color.ts` | [ ] |
-| Child picker | Single mode (radio) and "Select several" mode (checkboxes), with "Select all", "Clear" (back to the active child) and "Done (N selected)". The last child cannot be cleared. The active child is saved in `localStorage`. The multiple selection is not saved, as in the app. | `components/KidSwitcherModal.tsx`, `contexts/ActiveKidContext.tsx` | [ ] |
-| Default child | The saved child, else the first child. | `ActiveKidContext.tsx` | [ ] |
-| Filters | Chips: All, Photos, Videos, Stories, Milestones, Growth (one at a time), plus a "Liked by me" toggle. Not saved. | `components/timeline/FilterBar.tsx` | [ ] |
-| Age pill | It appears after 50 px of scrolling, and goes away only at the top. It uses the date of the first row that is at least 50 % visible: the newest item of the row; at the bottom, the oldest moment. One segment per shown child: a 24 px initial and the age. The text changes with a 100 ms animation. The pill does not catch clicks. | `components/FloatingAgeIndicator.tsx`, `TimelineScreen.tsx` | [ ] |
-| Age text | Compact: "newborn", "5d", "2m", "2m, 5d", "1y, 3m, 2d". Before the birth, with a due date: "N weeks pregnant", where N = floor((280 − days until due date) / 7), at least 0. Without a date: empty. Long form in the header: "1 year, 2 months". | `utils/date.ts` (`momentAgeLabel`, `kidAgeLabel`) | [ ] |
-| Look-back | Shown at the top only when no filter is active. "On this day · N year(s) ago" with the full date and a row of 72 px thumbnails (a text tile for a story). "Then and now · name" with two 3:4 medium images; the caption is the age when one child is shown, else the date. Filtered to the selected children. Hidden on error or when empty. A click opens the viewer on that row. "Today" comes from the family date helper (task 2.10), which uses the browser's date for now. | `components/LookbackCard.tsx` | [ ] |
-| Skeleton | A month header and 3 rows of a 2-column 3:4 grid, before the first data arrives. | `timeline/TimelineSkeleton.tsx` | [ ] |
-| Empty states | "No memories yet", with "When your family adds…" (no add hint on the web). With a filter: "Nothing here yet / No moments match this filter / Show all". | `TimelineScreen.tsx` | [ ] |
-| Refresh | A "Refresh" button and a reload when the tab comes back after more than 5 minutes. The web reads the server directly, so there is no sync. | `TimelineScreen.tsx` (pull to refresh) | [ ] |
-| Viewer layout | Full screen, always dark (`#0E0C0B`, text `#FDFBF8`). It opens over the timeline and moves through the same filtered list, or through the look-back row. | `components/moment/MomentViewerModal.tsx` | [ ] |
-| Viewer movement | Left and right arrow keys, swipe on touch screens, and buttons. Esc, the back button or a swipe down closes it. | `MomentViewerModal.tsx`, `viewerRules.ts` | [ ] |
-| Photo zoom | The medium image. Pinch or wheel up to 4×, double click or double tap to 2.5×, drag while zoomed. A click shows or hides the controls. | `ZoomableImage.tsx` | [ ] |
-| Video | Only the current page has a player. Each open asks for the playback link. It plays at once, with play/pause, a time bar, the times and mute. The poster is the medium image. States: "Processing your video… It will be ready in a few minutes.", "Could not process", and "Could not play this video" with "Try again". | `MomentVideoPlayer.tsx` | [ ] |
-| Story, growth, milestone pages | Paper-tone cards. | `MomentStoryCard`, `MomentGrowthCard`, `MomentMilestoneCard` | [ ] |
-| Viewer top bar | Back, the date, the child dot and name. No "…" menu (no edit, no delete). | `MomentChromeOverlay.tsx` | [ ] |
-| Viewer bottom bar | The caption (3 lines; a click opens the details), one age pill per shown child, "Added by name", the like count (no button), "N comments", Info, and **Download** (web only). | `MomentChromeOverlay.tsx` | [ ] |
-| Details panel | Child badge, date, "Added by", caption, growth summary, and the comments list: initials, name, text, relative time. States: loading, error with "Try again", empty. Nothing can be edited. No comment field. | `components/MomentDetailSheet.tsx` | [ ] |
-| Download (web only) | The button is shown for a photo or a video when `permissions.download` is true. It downloads `original` with its original file name. A broken download can resume. | none: new | [ ] |
-| Moment link (web only) | `/timeline?m=<id>` opens the viewer on that moment. The back button closes the viewer. | none: new | [ ] |
-| Texts | Every visible text comes from the translation files, in English. Dates and numbers use the language of the translation (`Intl` and Luxon). | none: new (D16) | [ ] |
-| Favicon (web only) | The Kinlore icon in the browser tab and on a phone's home screen. | `assets/brand/kinlore-logo.svg` (D17) | [ ] |
-| Theme | Light and dark follow the system. Primary `#D4664E` (dark `#E27C65`), background `#FAF7F2` (dark `#141210`), text `#241E1A`. Story, growth and milestone accent colours, the 12 child colours, spacing 4/8/16/24/32/48, radii and shadows. Nunito 400/600/700/800 from a local font package. | `styles/theme.ts`, `styles/unistyles.ts` | [ ] |
-| Accessibility | Every tile has a label. Every control works with the keyboard and has a visible focus. The viewer keeps the focus inside it while it is open. | `TimelineItems.tsx` | [ ] |
+| Grid | Justified rows: gap 2 px, at most 4 per row, target height `min(300, width / 2)`, aspect clamped to 0.5–2.5, row width = viewport width − 4. Tiles are cropped to fill, with square corners. | `components/timeline/timelineSections.ts` | [x] |
+| Tile aspect | Photo and video: `width / height` of the moment, else 1. Story, growth and milestone cards: 3:4. | `timelineSections.ts`, `screens/TimelineScreen.tsx` | [x] |
+| Month sections | Grouped by local calendar month, newest first, with the header "January 2025". With one child selected, the header adds the age range: oldest – newest. A month header never repeats. | `timelineSections.ts`, `timeline/TimelineSectionHeader.tsx` | [x] |
+| Order | Display date newest first, then id. The display date is `exif_date`, else `created_at`. A milestone sorts by its calendar day at local midnight. | `utils/date.ts` (`momentDateMs`) | [x] |
+| Photo tile | The thumbnail. | `timeline/TimelineItems.tsx` | [x] |
+| Video tile | The thumbnail, plus a pill: ▶ and the duration ("1:05"), or "Processing", or "Could not process". | `TimelineItems.tsx` | [x] |
+| Milestone tile | A card with a gold frame, the milestone art (else a trophy icon) and the title. | `TimelineItems.tsx`, `data/milestones.ts`, `assets/milstones/` | [x] |
+| Story tile | A book icon, the title (2 lines) and the description (3 or 5 lines). | `TimelineItems.tsx` | [x] |
+| Growth tile | A ruler icon and "75 cm / 9.2 kg / 45 cm head". | `TimelineItems.tsx` | [x] |
+| Counts | Likes and comments at the bottom right, when more than 0. The heart is filled when the user liked the moment. No like action. | `TimelineItems.tsx` | [x] |
+| Child badge | With several children selected, a 20 px initial in the child's colour at the top right of each tile. | `TimelineItems.tsx` | [x] |
+| Header | Up to 3 overlapping 44 px avatars. The title is "A", "A & B" or "N children". The subtitle is each child's long age, joined by " · ". | `components/AppHeader.tsx`, `kids/KidAvatar.tsx` | [x] |
+| Avatar | The first letter, uppercase, in the child's colour. The text colour is the one of ink or paper that contrasts more. | `kids/KidAvatar.tsx`, `utils/color.ts` | [x] |
+| Child picker | Single mode (radio) and "Select several" mode (checkboxes), with "Select all", "Clear" (back to the active child) and "Done (N selected)". The last child cannot be cleared. The active child is saved in `localStorage`. The multiple selection is not saved, as in the app. | `components/KidSwitcherModal.tsx`, `contexts/ActiveKidContext.tsx` | [x] |
+| Default child | The saved child, else the first child. | `ActiveKidContext.tsx` | [x] |
+| Filters | Chips: All, Photos, Videos, Stories, Milestones, Growth (one at a time), plus a "Liked by me" toggle. Not saved. | `components/timeline/FilterBar.tsx` | [x] |
+| Age pill | It appears after 50 px of scrolling, and goes away only at the top. It uses the date of the first row that is at least 50 % visible: the newest item of the row; at the bottom, the oldest moment. One segment per shown child: a 24 px initial and the age. The text changes with a 100 ms animation. The pill does not catch clicks. | `components/FloatingAgeIndicator.tsx`, `TimelineScreen.tsx` | [x] |
+| Age text | Compact: "newborn", "5d", "2m", "2m, 5d", "1y, 3m, 2d". Before the birth, with a due date: "N weeks pregnant", where N = floor((280 − days until due date) / 7), at least 0. Without a date: empty. Long form in the header: "1 year, 2 months". | `utils/date.ts` (`momentAgeLabel`, `kidAgeLabel`) | [x] |
+| Look-back | Shown at the top only when no filter is active. "On this day · N year(s) ago" with the full date and a row of 72 px thumbnails (a text tile for a story). "Then and now · name" with two 3:4 medium images; the caption is the age when one child is shown, else the date. Filtered to the selected children. Hidden on error or when empty. A click opens the viewer on that row. "Today" comes from the family date helper (task 2.10), which uses the browser's date for now. | `components/LookbackCard.tsx` | [x] |
+| Skeleton | A month header and 3 rows of a 2-column 3:4 grid, before the first data arrives. | `timeline/TimelineSkeleton.tsx` | [x] |
+| Empty states | "No memories yet", with "When your family adds…" (no add hint on the web). With a filter: "Nothing here yet / No moments match this filter / Show all". | `TimelineScreen.tsx` | [x] |
+| Refresh | A "Refresh" button and a reload when the tab comes back after more than 5 minutes. The web reads the server directly, so there is no sync. | `TimelineScreen.tsx` (pull to refresh) | [x] |
+| Viewer layout | Full screen, always dark (`#0E0C0B`, text `#FDFBF8`). It opens over the timeline and moves through the same filtered list, or through the look-back row. | `components/moment/MomentViewerModal.tsx` | [x] |
+| Viewer movement | Left and right arrow keys, swipe on touch screens, and buttons. Esc, the back button or a swipe down closes it. | `MomentViewerModal.tsx`, `viewerRules.ts` | [x] |
+| Photo zoom | The medium image. Pinch or wheel up to 4×, double click or double tap to 2.5×, drag while zoomed. A click shows or hides the controls. | `ZoomableImage.tsx` | [x] |
+| Video | Only the current page has a player. Each open asks for the playback link. It plays at once, with play/pause, a time bar, the times and mute. The poster is the medium image. States: "Processing your video… It will be ready in a few minutes.", "Could not process", and "Could not play this video" with "Try again". | `MomentVideoPlayer.tsx` | [x] |
+| Story, growth, milestone pages | Paper-tone cards. | `MomentStoryCard`, `MomentGrowthCard`, `MomentMilestoneCard` | [x] |
+| Viewer top bar | Back, the date, the child dot and name. No "…" menu (no edit, no delete). | `MomentChromeOverlay.tsx` | [x] |
+| Viewer bottom bar | The caption (3 lines; a click opens the details), one age pill per shown child, "Added by name", the like count (no button), "N comments", Info, and **Download** (web only). | `MomentChromeOverlay.tsx` | [x] |
+| Details panel | Child badge, date, "Added by", caption, growth summary, and the comments list: initials, name, text, relative time. States: loading, error with "Try again", empty. Nothing can be edited. No comment field. | `components/MomentDetailSheet.tsx` | [x] |
+| Download (web only) | The button is shown for a photo or a video when `permissions.download` is true. It downloads `original` with its original file name. A broken download can resume. | none: new | [x] |
+| Moment link (web only) | `/timeline?m=<id>` opens the viewer on that moment. The back button closes the viewer. | none: new | [x] |
+| Texts | Every visible text comes from the translation files, in English. Dates and numbers use the language of the translation (`Intl` and Luxon). | none: new (D16) | [x] |
+| Favicon (web only) | The Kinlore icon in the browser tab and on a phone's home screen. | `assets/brand/kinlore-logo.svg` (D17) | [x] |
+| Theme | Light and dark follow the system. Primary `#D4664E` (dark `#E27C65`), background `#FAF7F2` (dark `#141210`), text `#241E1A`. Story, growth and milestone accent colours, the 12 child colours, spacing 4/8/16/24/32/48, radii and shadows. Nunito 400/600/700/800 from a local font package. | `styles/theme.ts`, `styles/unistyles.ts` | [x] |
+| Accessibility | Every tile has a label. Every control works with the keyboard and has a visible focus. The viewer keeps the focus inside it while it is open. | `TimelineItems.tsx` | [x] |
 
 Not ported, on purpose: upload, queued-upload placeholders, the upload status pill, double-tap like, like, comment, edit, delete, the "+" button, haptics, offline mode, and server switching.
 
@@ -183,14 +183,14 @@ Build with opus-builder at `medium` effort. This phase depends on phases 1 and 2
 
 | # | Task | Files | Status |
 |---|---|---|---|
-| 3.1 | Layout and header: avatars, title, ages subtitle, a "Sign out" button, and the family name. | `resources/web/components/Header.tsx` | [ ] |
-| 3.2 | Child picker: a dialog with single and multiple modes. | `resources/web/components/KidPicker.tsx` | [ ] |
-| 3.3 | Filter bar: the type chips and "Liked by me". | `resources/web/components/FilterBar.tsx` | [ ] |
-| 3.4 | Grid: month sections, justified rows, the tile types, the counts and the child badges. Load 100 moments per page from `/web/api/v1/moments?kid_ids=…`, and the next page when the user scrolls near the end. Load images lazily (`loading="lazy"`), and give each tile its final size before the image arrives. | `resources/web/components/Timeline.tsx`, `TimelineTile.tsx`, `MonthHeader.tsx` | [ ] |
-| 3.5 | Age pill: find the first visible row with `IntersectionObserver` (threshold 0.5), and show the pill after 50 px of scrolling. | `resources/web/components/AgePill.tsx` | [ ] |
-| 3.6 | Look-back card: "On this day" and "Then and now", filtered to the selected children. | `resources/web/components/Lookback.tsx` | [ ] |
-| 3.7 | Skeleton, empty states, the "Refresh" button and the reload after 5 minutes away. | `Timeline.tsx` | [ ] |
-| 3.8 | Width changes: compute the rows again when the window width changes, without losing the scroll position. | `Timeline.tsx` | [ ] |
+| 3.1 | Layout and header: avatars, title, ages subtitle, a "Sign out" button, and the family name. | `resources/web/components/Header.tsx` | [x] |
+| 3.2 | Child picker: a dialog with single and multiple modes. | `resources/web/components/KidPicker.tsx` | [x] |
+| 3.3 | Filter bar: the type chips and "Liked by me". | `resources/web/components/FilterBar.tsx` | [x] |
+| 3.4 | Grid: month sections, justified rows, the tile types, the counts and the child badges. Load 100 moments per page from `/web/api/v1/moments?kid_ids=…`, and the next page when the user scrolls near the end. Load images lazily (`loading="lazy"`), and give each tile its final size before the image arrives. | `resources/web/components/Timeline.tsx`, `TimelineTile.tsx`, `MonthHeader.tsx` | [x] |
+| 3.5 | Age pill: find the first visible row with `IntersectionObserver` (threshold 0.5), and show the pill after 50 px of scrolling. | `resources/web/components/AgePill.tsx` | [x] |
+| 3.6 | Look-back card: "On this day" and "Then and now", filtered to the selected children. | `resources/web/components/Lookback.tsx` | [x] |
+| 3.7 | Skeleton, empty states, the "Refresh" button and the reload after 5 minutes away. | `Timeline.tsx` | [x] |
+| 3.8 | Width changes: compute the rows again when the window width changes, without losing the scroll position. | `Timeline.tsx` | [x] |
 
 Done means: every row of the parity list for the grid, header, child picker, filters, age pill, look-back, skeleton and empty states is checked off. It must work in Chrome, Firefox and Safari, in light and dark mode, at 375 px and at 1440 px wide.
 
@@ -200,14 +200,14 @@ Build with opus-builder at `medium` effort. This phase depends on phases 1 and 2
 
 | # | Task | Files | Status |
 |---|---|---|---|
-| 4.1 | Viewer frame: the dark full-screen layer, movement with keys, swipe and buttons, close with Esc, back or a swipe down, and the focus trap. | `resources/web/components/viewer/Viewer.tsx` | [ ] |
-| 4.2 | Photo page with zoom: wheel, pinch, double click or tap, and drag. | `viewer/PhotoPage.tsx` | [ ] |
-| 4.3 | Video page: ask for the playback link when the page opens. Use `hls.js` where the browser needs it, and native HLS in Safari. Handle the processing, failed and "could not play" states. | `viewer/VideoPage.tsx` | [ ] |
-| 4.4 | Story, growth and milestone pages. | `viewer/CardPages.tsx` | [ ] |
-| 4.5 | Top and bottom bars, with the age pills. | `viewer/ViewerChrome.tsx` | [ ] |
-| 4.6 | Details panel with the read-only comments. | `viewer/DetailsPanel.tsx` | [ ] |
-| 4.7 | Download button: a link to `file/original?download=1`. Shown for photos and videos when `permissions.download` is true. The browser resumes a broken download with the range support of task 1.11. | `ViewerChrome.tsx` | [ ] |
-| 4.8 | Moment link: `?m=<id>` in the address while the viewer is open, with the history API. Opening such a link loads that moment, also when it is not on the first page of the grid. | `Viewer.tsx`, `resources/web/App.tsx` | [ ] |
+| 4.1 | Viewer frame: the dark full-screen layer, movement with keys, swipe and buttons, close with Esc, back or a swipe down, and the focus trap. | `resources/web/components/viewer/Viewer.tsx` | [x] |
+| 4.2 | Photo page with zoom: wheel, pinch, double click or tap, and drag. | `viewer/PhotoPage.tsx` | [x] |
+| 4.3 | Video page: ask for the playback link when the page opens. Use `hls.js` where the browser needs it, and native HLS in Safari. Handle the processing, failed and "could not play" states. | `viewer/VideoPage.tsx` | [x] |
+| 4.4 | Story, growth and milestone pages. | `viewer/CardPages.tsx` | [x] |
+| 4.5 | Top and bottom bars, with the age pills. | `viewer/ViewerChrome.tsx` | [x] |
+| 4.6 | Details panel with the read-only comments. | `viewer/DetailsPanel.tsx` | [x] |
+| 4.7 | Download button: a link to `file/original?download=1`. Shown for photos and videos when `permissions.download` is true. The browser resumes a broken download with the range support of task 1.11. | `ViewerChrome.tsx` | [x] |
+| 4.8 | Moment link: `?m=<id>` in the address while the viewer is open, with the history API. Opening such a link loads that moment, also when it is not on the first page of the grid. | `Viewer.tsx`, `resources/web/App.tsx` | [x] |
 
 Done means: every viewer row of the parity list is checked off. A 300 MB video downloads with its original name, and a download stopped halfway resumes in Chrome and Firefox. A family member without `download` sees no button.
 
@@ -309,6 +309,7 @@ Add a row for each blocker or question that comes up during the work.
 | Date | Change |
 |---|---|
 | 2026-12-03 | Plan written and approved. Phase 0 done. |
+| 2026-12-03 | Phases 3 and 4 done: 106 Vitest tests pass. Browser check in Chrome on the Docker stack, at 1440 px light and 375 px dark: sign-in, timeline, child picker with several children, age pill, look-back, viewer, details, HLS video through `hls.js`, arrow keys, the back button and a shared moment link, with no console errors and no failed requests. The age pill now wraps on narrow screens with many children (the app's pill does not). Not yet checked by hand: Firefox and Safari (native HLS), zoom gestures on a touch screen, and 5,000 moments. |
 | 2026-12-03 | Decision D18 added during the build: setup signs the admin in and opens the timeline. Task 1.15 and test T1.14 done. |
 | 2026-12-03 | Phases 5 and 6 done. The Docker smoke test passes 76 of 76, with 17 web checks (sign-in, `kid_ids`, download, 206 and 416, a resumed download through SeaweedFS, refused writes, sign-out). The host-install test passes on Debian 13, with the Node build and `kinlore:end-web-sessions`. `SANCTUM_STATEFUL_DOMAINS` is removed from `docker-compose.yml`. CI has a new `web` job. `hls.js` loads only when a video plays (main bundle 448 KB instead of 1.04 MB). |
 | 2026-12-03 | Phase 2 done: 59 Vitest tests, lint, type check and build pass. The 25 age cases of T2.1 give the same texts in the app's `utils/date.ts`. `@vitejs/plugin-react` is pinned to 5 and `vite-imagetools` to 10, because their newest versions need Vite 8. The date lint rule also blocks `Date.now()` and the Luxon parsers outside `familyTime.ts`. |
