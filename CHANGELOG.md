@@ -11,13 +11,32 @@ The version numbers are explained in "Project status" in the [README](README.md)
 
 - The setup page asks for **First name** and **Last name** instead of one name, and the optional family name field is now **Friendly name**. It fills in with "<first> <last> Family" as the admin types, and the admin can change it to anything. It is saved as the family name, which the app shows as the server's name.
 - The API runs on FrankenPHP (official image `dunglas/frankenphp`, PHP 8.5) in worker mode through Laravel Octane, in place of Caddy and PHP-FPM. Laravel boots once per PHP thread, not once per request, so requests are faster. The host ports do not change (28461, 28462). The internal health check in the container moved from port 8080 to 28463. The host install uses the FrankenPHP package, and nginx now sits in front of FrankenPHP. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
+- `/api` accepts Bearer tokens only. Sanctum's cookie mode is off, so a browser session cannot sign in or write there.
+- The list of milestones and the milestone images have one shared source: `kinlore-api/resources/milestones/` (`milestones.json` and one `<id>.png` per milestone). It moved from `database/seeders/milestones.json`. The seeder, the web timeline and the mobile app all use it.
+- The build needs Node.js 20.19 or newer for the web timeline: in the Docker build stage, and on a host install for the install and each update. The final Docker image has no Node.js.
 
 ### Added
 
+- **Read-only web timeline.** Every member (admin, partner and family) can see the family timeline in a web browser at `/login` and `/timeline`, with the email and password of the app. The web shows the same timeline as the app: several children, the type and "Liked by me" filters, the age label, look-back, the full-screen viewer with zoom and video, and the comments (read only). Nobody can upload, edit, delete, like or comment on the web. A moment has its own link, `/timeline?m=<id>`. A session lasts 2 hours without use, or 30 days with "Keep me signed in". The texts are in English, through translation files. See [Web timeline](docs/app/web-timeline.md).
+  - **Download original** on the web, for photos and videos. It follows the download permission.
+  - Read-only data routes under `/web/api/v1` with a browser session: GET only, a test fails on any other method. See section 12 of [API rules](docs/reference/api.md).
+  - The web sign-in shares the limit of the app's sign-in: 5 tries per minute per network address.
+  - A web session ends when the member's password changes or the member is removed.
+- `php artisan kinlore:end-web-sessions <email>` (or `--all`) signs a member, or every member, out of the web timeline in every browser. The app's sign-ins stay. See [Commands](docs/reference/commands.md).
+- `GET /v1/moments` accepts `kid_ids=a,b,c`: the moments of several children in one request, at most 100. `kid_id` still works.
+- Downloads of original files can resume, on `/api` and `/web/api`: `file/original` supports HTTP range requests (`Accept-Ranges`, `ETag`, `Last-Modified`, `206`, `416`, `If-Range`). Several ranges in one request give the whole file. `?download=1` sends the file as an attachment with its original name.
+- The web pages (home, setup, invitation, sign-in and timeline) have the Kinlore icon as their favicon.
+- The server uses the time zone of its host for the family's calendar day: "today", ages, look-back, the `from` and `to` filters, the birth date limit, export names, log times and the web timeline. Docker mounts the host's `/etc/localtime` (Linux and macOS); `TZ` sets the zone on Windows or to choose another one. The database stays in UTC. `php artisan about --only=kinlore` shows the zone. See [Configuration](docs/self-hosting/configuration.md#time-zone).
+- `KINLORE_WEB_TIMELINE` turns the web timeline on (the default) or off. With `false`, `/login`, `/timeline` and `/web/api` answer 404. See [Configuration](docs/self-hosting/configuration.md#web-timeline).
+- After the first-admin setup, the server signs the admin in and opens the web timeline. The page "Your admin account is ready" is gone; the home page keeps the steps to connect the app. With `KINLORE_WEB_TIMELINE=false`, setup ends on the home page.
 - `KINLORE_PHP_THREADS` (default 20): the most PHP threads at once. Each upload holds one. It replaces the 20 PHP-FPM workers. Set `4` on a machine with 1 or 2 GB of memory.
 - Every moment in the REST payload and in the sync pull has `width` and `height`: the pixel size of the photo or video as it is shown, after the EXIF orientation of a photo and the rotation of a video. They are `null` for story, milestone and growth moments and for a video that is still processing. The app can lay out the timeline before an image loads.
 - `php artisan kinlore:media-dimensions` fills `width` and `height` of older photos and videos. Run it once after this update. An older photo gets the size of its 1200-pixel preview, so the ratio is exact but the size can be smaller than the original. It skips and counts files it cannot read, and `--dry-run` changes nothing. Phones get the sizes at their next sync. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
 - `POST /auth/login` and `POST /auth/register` accept an optional `device_name` (up to 60 characters). It is the session `name` in `GET /auth/sessions`, so the app can show each signed-in device. Without it the name stays `mobile-app`. `POST /auth/refresh` keeps the name.
+
+### Removed
+
+- `SANCTUM_STATEFUL_DOMAINS` is no longer set in `docker-compose.yml`. It has no effect.
 
 ### Fixed
 
@@ -31,6 +50,7 @@ The version numbers are explained in "Project status" in the [README](README.md)
 - **Docker and host install:** after the update, run `php artisan kinlore:media-dimensions` once. It fills the size of the photos and videos that you already have. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
 - **Docker:** nothing to do; the certificates stay. If you mounted `fpm-small.conf`, remove the mount and set `KINLORE_PHP_THREADS=4` instead.
 - **Host install:** remove PHP 8.5 from the old package source and Caddy, then install FrankenPHP and set it up. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
+- **Host install:** install Node.js (`sudo apt install -y nodejs npm`, version 20.19 or newer), and run `sudo npm ci && sudo npm run build` in `kinlore-api` at each update, before the `artisan` cache commands. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
 
 ## [1.5.1] - 2026-11-26
 

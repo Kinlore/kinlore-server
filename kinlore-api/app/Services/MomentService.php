@@ -11,6 +11,7 @@ use App\Models\Kid;
 use App\Models\Media;
 use App\Models\Moment;
 use App\Models\User;
+use App\Support\FamilyTime;
 use FFMpeg\Format\Video\X264;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -698,6 +699,10 @@ class MomentService
             $query->where('kid_id', $filters['kid_id']);
         }
 
+        if (! empty($filters['kid_ids'])) {
+            $query->whereIn('kid_id', $filters['kid_ids']);
+        }
+
         if (! empty($filters['moment_type'])) {
             $query->whereIn('moment_type', explode(',', $filters['moment_type']));
         }
@@ -706,12 +711,13 @@ class MomentService
             $query->whereHas('likes', fn ($q) => $q->where('user_id', $user->id));
         }
 
+        // from and to are family calendar days; the stored dates are UTC
         if (! empty($filters['from'])) {
-            $query->whereRaw("{$displayDate} >= ?", [Carbon::parse($filters['from'])->startOfDay()->toDateTimeString()]);
+            $query->whereRaw("{$displayDate} >= ?", [FamilyTime::startOfDayUtc($filters['from'])->toDateTimeString()]);
         }
 
         if (! empty($filters['to'])) {
-            $query->whereRaw("{$displayDate} < ?", [Carbon::parse($filters['to'])->addDay()->startOfDay()->toDateTimeString()]);
+            $query->whereRaw("{$displayDate} < ?", [FamilyTime::startOfDayUtc(Carbon::parse($filters['to'])->addDay()->toDateString())->toDateTimeString()]);
         }
 
         return $query->paginate($filters['per_page'] ?? 20);
@@ -780,10 +786,11 @@ class MomentService
 
         $size = $this->storage->size($path);
 
-        // An original can be a video larger than PHP memory, so it goes out as a stream
+        // An original can be a video larger than PHP memory, so it goes out as a stream.
+        // The caller opens it, from byte $start to $end, once it knows which part of the file to send.
         if ($type === 'original') {
             return [
-                'stream' => $this->storage->disk()->readStream($path),
+                'open' => fn (int $start = 0, ?int $end = null): mixed => $this->storage->readStream($path, $start, $end),
                 'size' => $size,
                 'mime_type' => $moment->mime_type ?? 'application/octet-stream',
             ];

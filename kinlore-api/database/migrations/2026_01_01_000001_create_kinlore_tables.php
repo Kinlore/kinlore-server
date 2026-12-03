@@ -23,7 +23,7 @@ return new class extends Migration
             $table->index(['user_id', 'updated_at']);
         });
 
-        // Ids come from database/seeders/milestones.json (e.g. "first_smile").
+        // Ids come from resources/milestones/milestones.json (e.g. "first_smile").
         Schema::create('milestones', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->string('title');

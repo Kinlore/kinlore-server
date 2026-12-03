@@ -36,7 +36,7 @@ The setup page always asks for a setup token. So a stranger cannot take over a n
 5. Enter your email address and a password two times. The password needs at least 8 characters.
 6. Paste the setup token and send the form.
 
-The page shows "Your admin account is ready", with the server address and the email address to use in the app.
+You are signed in, and the [web timeline](/app/web-timeline) opens. It is empty until your family adds children and moments in the app. To connect the app, open the home page of your server address: it shows the steps.
 
 ## Check that it worked
 

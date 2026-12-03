@@ -94,6 +94,46 @@ There are three kinds of tests. The GitHub workflow runs all three on every push
 
 Run the unit and feature tests before every pull request. Run the other two when you change the Docker files, `deploy/`, the install guides in `docs/self-hosting/` or the scripts.
 
+## Web timeline
+
+The read-only web timeline is a React and TypeScript app in `kinlore-api/resources/web`. Vite builds it into `kinlore-api/public/build`. You need Node.js 20.19 or newer.
+
+```sh
+cd kinlore-api
+npm ci
+npm run build       # or: npm run dev, which rebuilds on each change
+npm test            # Vitest
+npm run lint        # ESLint
+npm run typecheck   # TypeScript
+```
+
+Then sign in at `http://127.0.0.1:8000/login` with an account of your local server. The GitHub workflow runs `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` on every push.
+
+The web timeline must stay read-only. Add only GET routes to `kinlore-api/routes/webapp.php`. A test fails when a route under `web/api` allows another method.
+
+### Add a language to the web timeline
+
+Every visible text of the web timeline comes from a translation file. The web code uses [i18next](https://www.i18next.com/) with `react-i18next`. The sign-in page and the page shell use Laravel's `__()`.
+
+1. Copy `kinlore-api/resources/web/locales/en.json` to `kinlore-api/resources/web/locales/<lang>.json`, for example `fr.json`. Translate the values. Keep the keys.
+2. For plurals, use the suffixes of i18next: `_one` and `_other`, and the other forms that the language needs, for example `_few` and `_many`.
+3. In `kinlore-api/resources/web/i18n.ts`, import the new file and add it to `resources`.
+4. Copy `kinlore-api/lang/en/web.php` to `kinlore-api/lang/<lang>/web.php` and translate it. It holds the texts of `/login` and of the `/timeline` page shell.
+5. Dates and numbers follow the language of i18next by themselves (Luxon and `Intl`).
+
+The server sends the language to the web code in `kinlore-api/resources/views/timeline.blade.php` (`locale`). Today this value is `en`, and the pages have `lang="en"`. A change that lets a member choose the language sets both.
+
+Never write a visible text directly in the code. The ESLint rule `i18next/no-literal-string` makes `npm run lint` fail on text in JSX. A test checks that every key that the code uses is in `en.json`, and that `en.json` has no unused key.
+
+### Change a milestone
+
+The list of milestones and their images have one source: `kinlore-api/resources/milestones/`.
+
+- `milestones.json` holds the list: `storyMilestones`, then for each stage `stageKey`, `stageLabel` and `milestones`. Each milestone has an `id`, a `title` and a `description`.
+- `images/<id>.png` is the image of the milestone with that `id`.
+
+Change a milestone only there. Every `id` needs an image, and every image needs an `id`: a test checks it. The server seeder reads the list from this file. The web build makes a small WebP image from each PNG file. The mobile app ([kinlore-mobile](https://github.com/Kinlore/kinlore-mobile)) copies the file and the images from this folder, so do not change the milestones in the app.
+
 ## Code style
 
 - **Laravel Pint** formats the PHP code with the rules in [`kinlore-api/pint.json`](kinlore-api/pint.json). Run `vendor/bin/pint` in `kinlore-api` before you commit. `vendor/bin/pint --test` only checks.

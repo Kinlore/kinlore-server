@@ -70,9 +70,10 @@ class WebSetupTest extends TestCase
     {
         $this->get('/setup')->assertOk()->assertSee('name="password_confirmation"', false)->assertSee('name="setup_token"', false);
 
-        $this->post('/setup', $this->form())->assertOk()->assertSee('Your admin account is ready');
+        $this->post('/setup', $this->form())->assertRedirect('/timeline');
 
         $this->assertDatabaseCount('users', 1);
+        $this->assertAuthenticatedAs(User::first(), 'web');
         $this->assertSame(Role::Admin, User::first()->role);
         $this->assertTrue(User::first()->is_admin);
     }
@@ -80,7 +81,7 @@ class WebSetupTest extends TestCase
     public function test_second_setup_is_refused_and_creates_no_user(): void
     {
         $form = $this->form();
-        $this->post('/setup', $form)->assertOk();
+        $this->post('/setup', $form)->assertRedirect('/timeline');
 
         $this->post('/setup', ['email' => 'intruder@example.test'] + $form)->assertRedirect('/');
         $this->assertDatabaseCount('users', 1);
@@ -108,7 +109,7 @@ class WebSetupTest extends TestCase
         $this->from('/setup')->post('/setup', ['setup_token' => 'wrong'] + self::FORM)->assertRedirect('/setup')->assertSessionHasErrors('setup_token');
         $this->assertDatabaseCount('users', 0);
 
-        $this->post('/setup', ['setup_token' => 'the-secret'] + self::FORM)->assertOk()->assertSee('Your admin account is ready');
+        $this->post('/setup', ['setup_token' => 'the-secret'] + self::FORM)->assertRedirect('/timeline');
         $this->assertDatabaseCount('users', 1);
         $this->assertFileDoesNotExist($this->tokenFile());
     }
@@ -128,7 +129,7 @@ class WebSetupTest extends TestCase
         $this->assertSame($token, app(AuthService::class)->setupToken(), 'the token stays the same until setup');
         $this->assertSame($token, trim((string) file_get_contents($this->tokenFile())));
 
-        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->post('/setup', ['setup_token' => $token] + self::FORM)->assertOk();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->post('/setup', ['setup_token' => $token] + self::FORM)->assertRedirect('/timeline');
         $this->assertDatabaseCount('users', 1);
         $this->assertFileDoesNotExist($this->tokenFile());
     }
@@ -151,7 +152,7 @@ class WebSetupTest extends TestCase
         Artisan::call('kinlore:setup-token');
         $this->assertStringContainsString('Setup token: '.$match[1], Artisan::output(), 'a second run prints the same token');
 
-        $this->post('/setup', ['setup_token' => $match[1]] + self::FORM)->assertOk();
+        $this->post('/setup', ['setup_token' => $match[1]] + self::FORM)->assertRedirect('/timeline');
         $this->assertFileDoesNotExist($this->tokenFile());
 
         Artisan::call('kinlore:setup-token');
@@ -196,7 +197,7 @@ class WebSetupTest extends TestCase
 
         $this->withSession(['_token' => 'known-token'])
             ->post('/setup', ['_token' => 'known-token'] + $this->form())
-            ->assertOk();
+            ->assertRedirect('/timeline');
         $this->assertDatabaseCount('users', 1);
     }
 
@@ -219,14 +220,16 @@ class WebSetupTest extends TestCase
         $this->assertMatchesRegularExpression('#<form [^>]*action="https://photos\.example\.com/setup"#', $page);
     }
 
-    public function test_done_page_shows_address_and_email_but_not_the_password(): void
+    public function test_setup_signs_the_admin_in_and_opens_the_timeline(): void
     {
         config(['app.url' => 'https://kin.example.test']);
+        $this->withoutVite();
 
-        $this->post('/setup', $this->form())->assertOk()
-            ->assertSee('https://kin.example.test')
-            ->assertSee('owner@example.test')
-            ->assertDontSee('correct horse 42');
+        $this->post('/setup', $this->form())->assertRedirect('/timeline');
+        $this->assertAuthenticatedAs(User::first(), 'web');
+        $this->get('/timeline')->assertOk()->assertDontSee('correct horse 42');
+        // The steps to connect the app stay on the home page
+        $this->get('/')->assertOk()->assertSee('https://kin.example.test');
     }
 
     public function test_setup_post_is_throttled(): void

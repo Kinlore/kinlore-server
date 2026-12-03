@@ -9,6 +9,7 @@ When the code and this page disagree, fix the code, or change this page on purpo
 ## Conventions
 
 - Base path `/api`. Authenticated routes use `Authorization: Bearer <token>` (Sanctum). A token stops working after 90 days without use (`401`); the member signs in again.
+- `/api` accepts Bearer tokens only. Sanctum's cookie mode is off, so a browser session cookie does not sign in there. The read-only web timeline uses its own base path, `/web/api`, with a browser session (section 12).
 - JSON envelope: `{ success: bool, message?: string, data?: any, meta?: object, errors?: object }`. Exceptions: `GET /api/health` and `POST /api/v1/sync/pull` have no envelope (`sync/push` uses it).
 - Dates in REST bodies: ISO 8601 strings. Calendar dates: `YYYY-MM-DD`. **In sync payloads every time is integer milliseconds since the epoch, or `null`.** Never `0` for "no value".
 - Ids: kids, moments, invitations and exports are UUID strings. Users are integers.
@@ -34,7 +35,7 @@ Rules:
 - Moment update/delete: admin, partner, the uploader (`moments.user_id`), or the creator of the moment's kid.
 - Create moment (any type, REST or sync): needs `add_content`.
 - Like/unlike: needs `like`. Comment: needs `comment`. Delete comment: its author or admin.
-- `GET /v1/moments/{id}/file/original` and the export download: need `download`. `thumbnail`, `medium` and video playback need no extra permission.
+- `GET /v1/moments/{id}/file/original` and the export download: need `download`. The same check applies to `file/original` under `/web/api`. `thumbnail`, `medium` and video playback need no extra permission.
 - A failed permission check returns `403` with a message.
 
 New invitations default to `family`.
@@ -63,7 +64,7 @@ Returned by login, register and `/auth/me` (`/auth/me` adds the count fields):
 - `GET /` (web): when the instance has no user, redirects to `/setup`. Otherwise a small status page: "Kinlore is running", the server address to type in the app, and the app's sign-in steps. No user data.
 - `GET /setup` (web): the setup form (`first_name`, `last_name`, an optional `friendly_name`, `email`, `password`, `password_confirmation`, and `setup_token`). A small script on the page fills `friendly_name` with `<first> <last> Family` until the admin types in it. When the instance already has a user: redirect to `/`.
 - The setup token is `SETUP_TOKEN` when it is set. Without it, the server makes a random token and keeps it in `storage/app/setup-token` until the first admin exists. `php artisan kinlore:setup-token` prints it, and the Docker container prints it in its log at start. No HTTP response contains the token.
-- `POST /setup` (web, CSRF-protected, throttled 5/min): creates the admin under a lock, so two parallel setups cannot both succeed. The account name is `first_name` and `last_name` joined by one space. `friendly_name` becomes the family name (below); empty gives `<first> <last> Family`. Validation errors show on the form. Success shows "Your admin account is ready" with the server address and the email to use in the app. It never shows the password.
+- `POST /setup` (web, CSRF-protected, throttled 5/min): creates the admin under a lock, so two parallel setups cannot both succeed. The account name is `first_name` and `last_name` joined by one space. `friendly_name` becomes the family name (below); empty gives `<first> <last> Family`. Validation errors show on the form. Success signs the new admin in to the web (a new session, as `POST /login` does) and redirects to `/timeline`. The home page `/` keeps the steps to connect the app.
 - The seeded admin (`SEED_USER_*`) also works and skips the web setup.
 - Behind a reverse proxy, the pages and form action use the proxy's `https` address (trusted proxies, section 10).
 
@@ -103,7 +104,7 @@ API:
 ## 5. Kids
 
 Kid payload: `{ id, user_id, name, date_of_birth: "YYYY-MM-DD"|null, due_date: "YYYY-MM-DD"|null, avatar_color, age: int|null, age_months: int|null, is_expecting: bool, created_at, updated_at }`.
-- A kid has a `date_of_birth`, or a `due_date` (expecting), or both (once born, the app sets `date_of_birth` and keeps `due_date`). At least one is required. `date_of_birth` may be today or tomorrow, for time zones ahead of the server (`before_or_equal:today`).
+- A kid has a `date_of_birth`, or a `due_date` (expecting), or both (once born, the app sets `date_of_birth` and keeps `due_date`). At least one is required. `date_of_birth` may be today or tomorrow of the family's day (the host's zone, see [Time zone](/self-hosting/configuration#time-zone)), for members in time zones ahead of the server.
 - `age`: whole years, `null` when not born.
 
 ## 6. Moments
@@ -129,15 +130,25 @@ Moment payload (REST and the inside of `data.moment`):
   - **Dates:** an `exif_date` with a time zone offset is stored in UTC.
 - `PUT /v1/moments/{id}`: `title?, description?, exif_date?, milestone_id?, height_cm?, weight_kg?, head_circumference_cm?`. Returns the moment.
 - `DELETE /v1/moments/{id}`.
-- `GET /v1/moments`: filters `kid_id?, moment_type?` (comma list), `liked?=true` (liked by the caller), `from?, to?` (YYYY-MM-DD on display date), `page?, per_page? (max 100)`. Sorted by display date, newest first. `meta` has the pagination.
+- `GET /v1/moments`: filters `kid_id?, kid_ids?, moment_type?` (comma list), `liked?=true` (liked by the caller), `from?, to?` (YYYY-MM-DD: days in the family time zone, on the display date), `page?, per_page? (max 100)`. Sorted by display date, newest first. `meta` has the pagination.
+  - `kid_ids`: the moments of several kids in one request, as a comma list: `kid_ids=a,b,c`. At most 100 ids. Each id must be the UUID of an existing kid, and no id may repeat. Otherwise the answer is `422`.
+  - `kid_id` still works for one kid. When a request has both, both filters apply.
 - `GET /v1/moments/{id}`.
 - `GET /v1/moments/{id}/file/{original|medium|thumbnail}` (auth header). `original` needs `download`.
+  - `?download=1` on `original` adds `Content-Disposition: attachment` with the `original_filename`. The server removes path parts from the name (`../x.jpg` becomes `x.jpg`) and adds a plain-ASCII fallback name. Without `?download=1`, the answer has no `Content-Disposition`.
+  - **Resumable downloads.** `original` supports HTTP range requests, so a client can resume a broken download. These rules apply to `/api` and `/web/api`. `thumbnail` and `medium` always come whole, with `200`.
+    - Every answer for `original` has `Accept-Ranges: bytes`, an `ETag` (made from the moment id, the file size and `updated_at`) and `Last-Modified`.
+    - One range in `Range: bytes=a-b`, `bytes=a-` or `bytes=-n` (the last n bytes) gives `206` with `Content-Range: bytes a-b/size`. An end past the file is cut to the last byte.
+    - A range that starts past the end of the file, or `bytes=-0`, gives `416` with `Content-Range: bytes */size`.
+    - `If-Range` with an `ETag` or a date that no longer matches gives `200` with the whole file.
+    - Several ranges in one request, or a `Range` header that the server cannot read, give `200` with the whole file.
+    - The `download` permission applies to every range request.
 - `GET /v1/moments/{id}/playback` → `{ hls_url, expires_at }`. `hls_url` is a signed URL that is valid for 6 hours and needs no header. The master playlist and the variant playlists are rewritten so every line they reference is also a signed URL. Unsigned or expired HLS requests get `403`. The app calls `playback` each time it starts a video.
 - Likes: `POST|DELETE /v1/moments/{id}/like`. Comments: `GET|POST /v1/moments/{id}/comments`, `DELETE /v1/interactions/{id}`. A comment is `{ id, moment_id, user_id, type: "comment", content, created_at, updated_at, user: { id, name } }`; authors' email addresses are not shown to the family.
 
 ## 7. Look-back
 
-`GET /v1/lookback?date=YYYY-MM-DD` (the app sends its local date; default: today on the server) →
+`GET /v1/lookback?date=YYYY-MM-DD` (the app sends its local date; default: today in the family time zone). A moment matches when its display date, in the family time zone, has the same month and day; `date` of each year is that day →
 ```json
 { "on_this_day": [ { "years_ago": 1, "date": "2025-11-21", "moments": [ moment, ... ] } ],
   "then_and_now": [ { "kid_id": "…", "kid_name": "Mia", "then": moment, "now": moment } ] }
@@ -182,3 +193,27 @@ The API trusts `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Port` and `
 ## 11. Health
 
 `GET /health` (public, no envelope): `{ status, timestamp, service }`. `GET /health/detailed` (admin only). Its `checks.public_url` has `status: "warning"` when `APP_URL` is empty or a placeholder (see the public address rule in section 3), and `"ok"` otherwise. The warning does not change the overall status.
+
+## 12. Web timeline (`/web/api`)
+
+The read-only web timeline reads its data from `/web/api/v1`. The routes reuse the controllers, the requests and the payloads of `/api/v1`, so every rule above applies to them too. See [Web timeline](/app/web-timeline) for the user side.
+
+- **Session.** A browser session cookie of the `web` guard. The member signs in on the web page `POST /login` (email and password, CSRF token, an optional `remember` box) and signs out with `POST /logout`. Sign-in shares the limiter of `POST /auth/login`: 5 tries per minute per IP address, counted together. A Bearer token does not work on `/web/api`.
+- **GET only.** There is no write route under `/web/api`. A test (`tests/Feature`) lists every route under `web/api` and fails when one allows a method other than GET or HEAD. A POST, PUT, PATCH or DELETE gets `405`.
+- **CSRF.** GET requests need no CSRF token.
+- **Without a session** the answer is `401` JSON with the envelope. The web page `/timeline` sends a browser without a session to `/login` instead.
+- **Rate limit.** 60 requests per minute per member, as on `/api`. The `file/{type}` route has no per-minute limit, because a timeline loads many thumbnails at once.
+- **Session end.** The session ends after `SESSION_LIFETIME` minutes without use (default 120), or after 30 days with `remember`. It also ends when the member's password changes, when the member is removed, and after `php artisan kinlore:end-web-sessions`. The server checks this on every request.
+
+Routes:
+
+| Route | Same as |
+|---|---|
+| `GET /web/api/v1/auth/me` | `GET /api/v1/auth/me` (section 2) |
+| `GET /web/api/v1/kids` | `GET /api/v1/kids` (section 5) |
+| `GET /web/api/v1/moments` | `GET /api/v1/moments`, with `kid_ids` (section 6) |
+| `GET /web/api/v1/moments/{id}` | `GET /api/v1/moments/{id}` |
+| `GET /web/api/v1/moments/{id}/file/{original\|medium\|thumbnail}` | the same file route, with `?download=1` and range requests (section 6) |
+| `GET /web/api/v1/moments/{id}/playback` | `GET /api/v1/moments/{id}/playback` |
+| `GET /web/api/v1/moments/{id}/comments` | `GET /api/v1/moments/{id}/comments` |
+| `GET /web/api/v1/lookback` | `GET /api/v1/lookback` (section 7) |

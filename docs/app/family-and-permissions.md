@@ -24,7 +24,7 @@ The admin turns each permission on or off for each family member. For a new invi
 | **Add photos and moments** | Add photos, videos, stories, milestones and growth records. Without it, the timeline has no **+** button. |
 | **Comment** | Write comments on moments. |
 | **Like** | Like moments. |
-| **Download original files** | Get the original photo and video files from the server. The app shows photos in a smaller size and has no download button. |
+| **Download original files** | Get the original photo and video files from the server. The app shows photos in a smaller size and has no download button. In the [web timeline](web-timeline.md#download-an-original-file), this permission shows the **Download** button. |
 
 A family member may also do these things, without a permission:
 
@@ -32,6 +32,8 @@ A family member may also do these things, without a permission:
 - Edit or delete the moments of a child that they created, and that child.
 
 A family member may not add a child.
+
+All members can also see the timeline in a web browser, with the same role and permissions. The web timeline is read-only. See [Web timeline](web-timeline.md).
 
 You see your own role in **Settings**: under **Servers**, next to your name, and on the **Server** screen under **Your account**.
 
@@ -93,7 +95,7 @@ The member gets the new rights at once. The app of the member updates its screen
 
 After the removal:
 
-- The member can no longer sign in.
+- The member can no longer sign in, in the app or in the web timeline.
 - The children that the member created move to you, the admin.
 - The photos and moments of the member stay.
 - The likes and comments of the member are deleted.
@@ -140,7 +142,7 @@ Use this when a member forgot their password. The app has no other way to reset 
 4. Read the message and tap **Set password**.
 5. Give the new password to the member.
 
-For another member: the member is signed out on all devices and must sign in with the new password.
+For another member: the member is signed out on all devices and in the web timeline, and must sign in with the new password.
 For yourself: your other devices are signed out. This phone stays signed in.
 
 ### Check that it worked

@@ -15,3 +15,5 @@ storage/framework/views/*
 storage/framework/testing/*
 storage/framework/cache/*
 bootstrap/cache/*.php
+public/build
+public/hot

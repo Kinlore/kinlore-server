@@ -22,6 +22,9 @@ class IndexMomentRequest extends FormRequest
 
         return [
             'kid_id' => 'nullable|uuid|exists:kids,id',
+            // Several children: kid_ids=a,b,c (split in prepareForValidation)
+            'kid_ids' => 'nullable|array|max:100',
+            'kid_ids.*' => 'uuid|distinct|exists:kids,id',
             'moment_type' => ['nullable', 'string', "regex:/^({$types})(,({$types}))*$/"],
             'liked' => 'nullable|in:true,false,1,0',
             'from' => 'nullable|date_format:Y-m-d',
@@ -29,5 +32,13 @@ class IndexMomentRequest extends FormRequest
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:100',
         ];
+    }
+
+    #[\Override]
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('kid_ids'))) {
+            $this->merge(['kid_ids' => explode(',', $this->input('kid_ids'))]);
+        }
     }
 }

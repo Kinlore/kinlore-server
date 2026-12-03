@@ -42,7 +42,7 @@ class FamilyNameTest extends TestCase
 
     public function test_setup_joins_first_and_last_name_and_requires_both(): void
     {
-        $this->post('/setup', ['first_name' => '  Anna ', 'last_name' => ' van  Dijk '] + self::FORM)->assertOk();
+        $this->post('/setup', ['first_name' => '  Anna ', 'last_name' => ' van  Dijk '] + self::FORM)->assertRedirect('/timeline');
         $this->assertSame('Anna van Dijk', User::first()->name);
         $this->assertSame('Anna van Dijk Family', app(FamilyService::class)->name());
 
@@ -67,12 +67,13 @@ class FamilyNameTest extends TestCase
         $this->assertSame(6, substr_count($form, ' required'));
         $this->assertStringContainsString("getElementById('friendly_name')", $form);
 
-        $this->post('/setup', self::FORM + ['friendly_name' => 'The Smiths'])->assertOk()->assertSee('The Smiths is set up');
+        $this->post('/setup', self::FORM + ['friendly_name' => 'The Smiths'])->assertRedirect('/timeline');
         $this->assertSame('The Smiths', app(FamilyService::class)->name());
         $this->assertSame('The Smiths', $this->actingAsAdminAndPull());
 
         User::query()->delete();
-        $this->post('/setup', self::FORM + ['friendly_name' => ''])->assertOk()->assertSee('Anna Example Family is set up');
+        $this->post('/setup', self::FORM + ['friendly_name' => ''])->assertRedirect('/timeline');
+        $this->assertSame('Anna Example Family', app(FamilyService::class)->name());
 
         // Stored at setup: a later change of the admin's own name does not rename the family.
         User::first()->update(['name' => 'Anna Other']);

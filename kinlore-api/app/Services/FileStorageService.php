@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Aws\Exception\AwsException;
+use GuzzleHttp\Psr7\StreamWrapper;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -49,6 +52,47 @@ class FileStorageService
 
             return null;
         }
+    }
+
+    /**
+     * A stream of the bytes $start to $end (inclusive; null: to the end) of a file, never the whole file in memory.
+     * On the local disk the stream goes on past $end, so the caller reads only the bytes it needs.
+     *
+     * @return resource|null
+     */
+    public function readStream(string $path, int $start = 0, ?int $end = null): mixed
+    {
+        $disk = Storage::disk($this->disk);
+
+        if ($start === 0 && $end === null) {
+            return $disk->readStream($path);
+        }
+
+        if ($disk instanceof AwsS3V3Adapter) {
+            try {
+                $object = $disk->getClient()->getObject([
+                    'Bucket' => $disk->getConfig()['bucket'],
+                    'Key' => $disk->path($path),
+                    'Range' => "bytes={$start}-{$end}",
+                    '@http' => ['stream' => true],
+                ]);
+            } catch (AwsException $e) {
+                Log::error("Failed to read file range: {$path}", ['error' => $e->getMessage()]);
+
+                return null;
+            }
+
+            return StreamWrapper::getResource($object['Body']);
+        }
+
+        $stream = $disk->readStream($path);
+        if (is_resource($stream) && fseek($stream, $start) !== 0) {
+            fclose($stream);
+
+            return null;
+        }
+
+        return $stream;
     }
 
     public function exists(string $path): bool

@@ -8,7 +8,7 @@ Both ways use the same code and the same variables.
 
 | | [Docker Compose](/self-hosting/docker) (recommended) | [Host install without Docker](/self-hosting/bare-metal) |
 |---|---|---|
-| What you install | Docker with Docker Compose | FrankenPHP, PHP, Composer and FFmpeg |
+| What you install | Docker with Docker Compose | FrankenPHP, PHP, Composer, FFmpeg, and Node.js for the build |
 | System | any Linux machine that runs Docker | Debian 13, or Ubuntu 24.04 or later |
 | Database | PostgreSQL 18, in a container | SQLite (a single file) or PostgreSQL |
 | Media storage | SeaweedFS, in containers | a folder on the disk, or S3 storage |
@@ -64,6 +64,7 @@ For a server at home that must be reachable from the internet, see [Make a serve
 | SeaweedFS | 4.55 | Docker only; pinned, because it holds all media |
 | Redis | 8.10 | Docker only; cache and rate limits |
 | FrankenPHP | 1 | in the Docker image; from the FrankenPHP package source on a host install |
+| Node.js | 20.19 or newer, or 22.12 or newer | builds the web timeline. Docker: in the build stage of the image only; the running image has no Node. Host install: needed for the install and each update, not while the server runs. Debian 13 has 20.19. |
 
 ## The app
 

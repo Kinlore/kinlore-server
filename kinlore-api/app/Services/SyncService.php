@@ -10,6 +10,7 @@ use App\Models\Kid;
 use App\Models\Milestone;
 use App\Models\Moment;
 use App\Models\User;
+use App\Support\FamilyTime;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -225,7 +226,7 @@ class SyncService
 
         // tomorrow, as in StoreKidRequest: a parent east of UTC is already a day ahead of the server
         if (empty($kid->name) || (! $kid->date_of_birth && ! $kid->due_date)
-            || ($kid->date_of_birth && $kid->date_of_birth->isAfter(today()->addDay()))) {
+            || ($kid->date_of_birth && $kid->date_of_birth->isAfter(FamilyTime::today()->addDay()))) {
             return 'invalid';
         }
 

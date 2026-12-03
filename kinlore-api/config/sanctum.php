@@ -39,7 +39,8 @@ return [
     |
     */
 
-    'guard' => ['web'],
+    // Empty: auth:sanctum accepts Bearer tokens only, never a browser session of the web timeline
+    'guard' => [],
 
     /*
     |--------------------------------------------------------------------------

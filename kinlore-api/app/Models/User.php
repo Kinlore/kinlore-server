@@ -29,6 +29,7 @@ class User extends Authenticatable
         'can_comment' => true,
         'can_like' => true,
         'can_download' => true,
+        'web_session_version' => 0,
     ];
 
     #[\Override]
@@ -42,6 +43,7 @@ class User extends Authenticatable
             'can_comment' => 'boolean',
             'can_like' => 'boolean',
             'can_download' => 'boolean',
+            'web_session_version' => 'integer',
         ];
     }
 

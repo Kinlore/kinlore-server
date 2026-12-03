@@ -27,7 +27,7 @@ class MilestoneSeeder extends Seeder
     // updateOrCreate prevents duplicates when the seeder runs more than once (e.g., via Docker).
     public function run(): void
     {
-        $jsonPath = database_path('seeders/milestones.json');
+        $jsonPath = resource_path('milestones/milestones.json');
 
         $this->command->info('Looking for milestones.json at: '.$jsonPath);
 

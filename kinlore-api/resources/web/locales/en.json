@@ -1,0 +1,176 @@
+{
+    "app": {
+        "loading": "Loading…"
+    },
+    "common": {
+        "tryAgain": "Try again",
+        "close": "Close",
+        "listSeparator": " · "
+    },
+    "age": {
+        "newborn": "newborn",
+        "separator": ", ",
+        "range": "{{from}} – {{to}}",
+        "compact": {
+            "years": "{{n}}y",
+            "months": "{{n}}m",
+            "days": "{{n}}d"
+        },
+        "long": {
+            "years_one": "{{count}} year",
+            "years_other": "{{count}} years",
+            "months_one": "{{count}} month",
+            "months_other": "{{count}} months"
+        },
+        "pregnant_one": "{{count}} week pregnant",
+        "pregnant_other": "{{count}} weeks pregnant"
+    },
+    "growth": {
+        "separator": " · ",
+        "height": "{{value, number}} cm",
+        "weight": "{{value, number}} kg",
+        "head": "head {{value, number}} cm"
+    },
+    "header": {
+        "titleTwo": "{{first}} & {{second}}",
+        "titleMany_one": "{{count}} child",
+        "titleMany_other": "{{count}} children",
+        "switchChild": "Switch child, current: {{title}}, {{subtitle}}",
+        "switchChildHint": "Opens the list of children",
+        "signOut": "Sign out"
+    },
+    "kidPicker": {
+        "titleSingle": "Choose a child",
+        "titleMultiple": "Choose children",
+        "multipleHint": "The timeline shows the moments of every child you select.",
+        "kidLabel": "{{name}}, {{age}}",
+        "selectAll": "Select all",
+        "clear": "Clear",
+        "selectSeveral": "Select several",
+        "selectOne": "Select one",
+        "done": "Done ({{count}} selected)"
+    },
+    "filters": {
+        "label": "Filter moments",
+        "all": "All",
+        "photos": "Photos",
+        "videos": "Videos",
+        "stories": "Stories",
+        "milestones": "Milestones",
+        "growth": "Growth",
+        "likedByMe": "Liked by me"
+    },
+    "timeline": {
+        "label": "Timeline",
+        "refresh": "Refresh",
+        "loading": "Loading memories",
+        "loadingMore": "Loading more memories",
+        "empty": {
+            "title": "No memories yet",
+            "body": "When your family adds photos and stories, they will appear here."
+        },
+        "emptyFilter": {
+            "title": "Nothing here yet",
+            "body": "No moments match this filter.",
+            "showAll": "Show all"
+        },
+        "loadError": "Could not load the timeline."
+    },
+    "tile": {
+        "type": {
+            "photo": "Photo",
+            "video": "Video",
+            "story": "Story",
+            "milestone": "Milestone",
+            "growth": "Growth",
+            "memory": "Memory"
+        },
+        "openHint": "Opens the memory",
+        "processing": "Processing",
+        "processingLabel": "processing",
+        "failed": "Could not process",
+        "likes_one": "{{count}} like",
+        "likes_other": "{{count}} likes",
+        "comments_one": "{{count}} comment",
+        "comments_other": "{{count}} comments",
+        "likedByYou": "liked by you",
+        "labelSeparator": ", ",
+        "unitCm": "cm",
+        "unitKg": "kg",
+        "unitCmHead": "cm head"
+    },
+    "agePill": {
+        "segment": "{{name}}, {{age}}"
+    },
+    "lookback": {
+        "onThisDay_one": "On this day · {{count}} year ago",
+        "onThisDay_other": "On this day · {{count}} years ago",
+        "thenAndNow": "Then and now · {{name}}",
+        "pairDates": "{{then}} and {{now}}",
+        "openMoment": "Open moment from {{date}}"
+    },
+    "viewer": {
+        "label": "Moment viewer",
+        "back": "Back",
+        "previous": "Previous moment",
+        "next": "Next moment",
+        "dateAndKid": "{{date}}, {{name}}",
+        "caption": "Caption: {{caption}}, open details",
+        "addedBy": "Added by {{name}}",
+        "likes_one": "{{count}} like",
+        "likes_other": "{{count}} likes",
+        "comments_one": "{{count}} comment",
+        "comments_other": "{{count}} comments",
+        "info": "Details",
+        "download": "Download",
+        "downloadLabel": "Download the original file",
+        "video": {
+            "processingTitle": "Processing your video…",
+            "processingBody": "It will be ready in a few minutes.",
+            "failed": "This video could not be processed.",
+            "playFailed": "Could not play this video.",
+            "loading": "Loading video",
+            "play": "Play video",
+            "pause": "Pause video",
+            "mute": "Mute",
+            "unmute": "Unmute",
+            "position": "Playback position",
+            "positionValue": "{{current}} of {{total}}"
+        },
+        "story": {
+            "empty": "This story has no words yet."
+        },
+        "growth": {
+            "title": "Growth",
+            "height": "Height",
+            "weight": "Weight",
+            "head": "Head",
+            "metricLabel": "{{label}}, {{value, number}} {{unitName}}",
+            "centimetres": "centimetres",
+            "kilograms": "kilograms",
+            "empty": "No measurements were entered.",
+            "notes": "Notes"
+        },
+        "milestone": {
+            "fallback": "Milestone"
+        }
+    },
+    "details": {
+        "label": "Details",
+        "close": "Close details",
+        "date": "Date",
+        "addedBy": "Added by {{name}}",
+        "comments": "Comments",
+        "commentsCount_one": "{{count}} Comment",
+        "commentsCount_other": "{{count}} Comments",
+        "unknownUser": "Unknown user",
+        "loadingComments": "Loading comments",
+        "loadError": "Could not load comments.",
+        "empty": "No comments yet."
+    },
+    "errors": {
+        "generic": "Something went wrong. Try again.",
+        "network": "Could not reach the server. Check your connection.",
+        "notFound": "This moment could not be found."
+    }
+}

@@ -860,6 +860,11 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: kid_ids
+          in: query
+          description: Several children, a comma list of kid ids, e.g. `kid_ids=<uuid>,<uuid>`. Each id must be an existing child, else `422`. Can be used with `kid_id`.
+          schema:
+            type: string
         - name: moment_type
           in: query
           description: One type or a comma list, e.g. `photo,video`.
@@ -1065,6 +1070,11 @@ paths:
         - `file` = a variant playlist or segment name (`[A-Za-z0-9_-]+.(m3u8|ts)`): signed URL,
           no header. These URLs come from the rewritten master playlist of `/playback`.
           A bad name gives `400`; an unsigned or expired URL gives `403`.
+
+        `original` can resume: it sends `Accept-Ranges: bytes`, an `ETag` and `Last-Modified`.
+        One range (`Range: bytes=a-b`, `a-` or `-n`) gives `206` with `Content-Range`; a range
+        that starts past the end gives `416`. Several ranges, or an `If-Range` that does not match
+        the `ETag` or `Last-Modified`, give the whole file (`200`).
       security:
         - bearerAuth: []
         - signedUrl: []
@@ -1081,9 +1091,45 @@ paths:
                 pattern: '^[a-zA-Z0-9_-]+\.(m3u8|ts)$'
         - $ref: '#/components/parameters/SignedExpires'
         - $ref: '#/components/parameters/SignedSignature'
+        - name: download
+          in: query
+          description: '`original` only. `1`: the answer has `Content-Disposition: attachment` with the original file name (without path parts) and a plain-ASCII fallback.'
+          schema:
+            type: boolean
+        - name: Range
+          in: header
+          description: '`original` only. One byte range: `bytes=a-b`, `bytes=a-` or `bytes=-n`.'
+          schema:
+            type: string
+        - name: If-Range
+          in: header
+          description: '`original` only. The `ETag` or `Last-Modified` of an earlier answer. When it differs, the whole file comes back.'
+          schema:
+            type: string
       responses:
         '200':
           $ref: '#/components/responses/BinaryFile'
+        '206':
+          description: '`original` only. The asked byte range, with `Content-Range: bytes a-b/size`.'
+          headers:
+            Content-Range:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '416':
+          description: '`original` only. The range starts past the end of the file. `Content-Range: bytes */size`.'
+          headers:
+            Content-Range:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -2240,7 +2286,7 @@ components:
         width:
           type: [integer, 'null']
           minimum: 1
-          description: Pixels as the photo or video is shown: after the EXIF orientation of a photo and the rotation of a video. `null` for story, growth and milestone moments, a video still processing, and an older photo or video that `kinlore:media-dimensions` has not filled.
+          description: 'Pixels as the photo or video is shown: after the EXIF orientation of a photo and the rotation of a video. `null` for story, growth and milestone moments, a video still processing, and an older photo or video that `kinlore:media-dimensions` has not filled.'
         height:
           type: [integer, 'null']
           minimum: 1
@@ -2833,7 +2879,7 @@ components:
         width:
           type: [integer, 'null']
           minimum: 1
-          description: Pixels as the photo or video is shown: after the EXIF orientation of a photo and the rotation of a video. `null` for story, growth and milestone moments, a video still processing, and an older photo or video that `kinlore:media-dimensions` has not filled.
+          description: 'Pixels as the photo or video is shown: after the EXIF orientation of a photo and the rotation of a video. `null` for story, growth and milestone moments, a video still processing, and an older photo or video that `kinlore:media-dimensions` has not filled.'
         height:
           type: [integer, 'null']
           minimum: 1

@@ -61,6 +61,7 @@ export default defineConfig({
           { text: 'Children', link: '/app/children' },
           { text: 'Moments', link: '/app/moments' },
           { text: 'Timeline and look-back', link: '/app/timeline-and-look-back' },
+          { text: 'Web timeline', link: '/app/web-timeline' },
           { text: 'Family and permissions', link: '/app/family-and-permissions' },
           { text: 'Offline use and uploads', link: '/app/offline-and-uploads' },
           { text: 'Several servers', link: '/app/multiple-servers' },

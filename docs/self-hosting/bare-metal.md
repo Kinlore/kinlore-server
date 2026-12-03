@@ -91,6 +91,16 @@ sudo chown -R www-data:www-data storage bootstrap/cache
 sudo chown root:www-data .env && sudo chmod 640 .env
 ```
 
+Then build the web timeline. Node.js turns the code of the [web timeline](/app/web-timeline) into the files in `public/build`. The server needs Node.js only for this build, at the install and at each update. It does not use Node.js while it runs.
+
+```sh [Build the web timeline]
+sudo apt install -y nodejs npm
+node --version        # must show v20.19 or newer
+sudo npm ci && sudo npm run build
+```
+
+Debian 13 has Node.js 20.19. Ubuntu 24.04 has Node.js 18, which is too old for the build. On Ubuntu 24.04, install Node.js 22 from [nodejs.org](https://nodejs.org/en/download) instead of the `nodejs` and `npm` packages.
+
 The settings file uses SQLite and the local disk. So you need no database server, no Redis and no S3 storage. The file explains each value. Two other choices are in it as comments:
 
 - **PostgreSQL instead of SQLite**, for example when several services share one database server:
@@ -216,6 +226,8 @@ For a test of every feature, run the end-to-end test. It creates test data, so r
 |---|---|
 | The browser shows "502" or "Bad Gateway" | FrankenPHP is not running. Run `systemctl status frankenphp` and read `journalctl -u frankenphp -n 50`. |
 | A page shows "500" | Read the server log (see [Maintenance](/self-hosting/maintenance#logs)). Often `storage` or `/var/lib/kinlore` is not owned by `www-data`. |
+| `npm ci` or `npm run build` fails with a message about the Node.js version | Node.js is too old. `node --version` must show v20.19 or newer. See [step 3](#_3-install-and-configure). |
+| `/timeline` shows "500", and the server log has "Vite manifest not found" | The web timeline is not built. Run `sudo npm ci && sudo npm run build` in `/srv/kinlore/kinlore-api`, then `sudo systemctl restart frankenphp`. |
 | A changed setting or new code has no effect | Run `sudo -u www-data php artisan config:cache`, then `sudo systemctl restart frankenphp`. |
 | A large upload fails with "413" or "POST data is too large" | Step 4 is missing, or FrankenPHP was not restarted. |
 | A video stays at "processing" | The video worker is not running: `systemctl status kinlore-queue`. FFmpeg must be at `/usr/bin/ffmpeg`. |
@@ -237,7 +249,7 @@ scripts/test-bare-metal.sh
 
 The script needs only Docker. It starts a clean Debian 13 container and follows this guide there, with FrankenPHP on port 80, and nginx on port 8081 in front of FrankenPHP on `127.0.0.1:28461`. The GitHub workflow runs it on every push.
 
-- **Covered:** the packages, the install and settings, the PHP limits, the database, the FrankenPHP and nginx files, both workers, the admin account on the setup page with the token of `kinlore:setup-token`, the checks above, the backup script, a restore from that backup, the update commands, the password reset, and the storage and failed-job commands. It also uploads and downloads a 300 MB video through FrankenPHP and through nginx, and runs the end-to-end test against each.
+- **Covered:** the packages, the install and settings, the build of the web timeline, the PHP limits, the database, the FrankenPHP and nginx files, both workers, the admin account on the setup page with the token of `kinlore:setup-token`, the checks above, the backup script, a restore from that backup, the update commands, the password reset, the end of a web session with `kinlore:end-web-sessions`, and the storage and failed-job commands. It also uploads and downloads a 300 MB video through FrankenPHP and through nginx, and runs the end-to-end test against each.
 - **Not covered:** a container has no `systemd`, no public host name and no firewall. So the script does not run the `systemctl`, `certbot`, `ufw`, `cron` and `git` commands, and it gets no real HTTPS certificate.
 
 ## Next steps
