@@ -57,7 +57,7 @@ export const AgePill = ({ kids, dateMs, shown }: Props) => {
             data-testid="age-pill"
             data-shown={shown}
         >
-            <div className="flex items-center rounded-pill border border-border-subtle bg-surface/94 px-2 py-1.5 shadow-md">
+            <div className="flex max-w-[calc(100vw-1rem)] flex-wrap items-center justify-center gap-y-1 rounded-pill border border-border-subtle bg-surface/94 px-2 py-1.5 shadow-md">
                 {kids.map((kid, index) => (
                     <Fragment key={kid.id}>
                         {index > 0 && <span className="mx-1 h-4 w-px bg-border" />}
