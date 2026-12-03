@@ -6,10 +6,11 @@ import { imagetools } from 'vite-imagetools';
 
 export default defineConfig({
     plugins: [
-        laravel({
+        // Not in Vitest: the Laravel plugin refuses a dev server when CI is set, and the tests do not need it
+        ...(process.env.VITEST ? [] : [laravel({
             input: ['resources/web/main.tsx'],
             refresh: true,
-        }),
+        })]),
         react(),
         tailwindcss(),
         // Milestone art: resources/web/lib/milestones.ts asks for 480 px WebP files (the PNG sources are 50 MB).
