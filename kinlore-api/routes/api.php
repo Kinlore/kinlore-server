@@ -44,7 +44,7 @@ Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])
         ->middleware('throttle:register');
     Route::post('/login', [AuthController::class, 'login'])
-        ->middleware('throttle:login'); // 5 attempts per minute
+        ->middleware('throttle:login'); // 5 per minute per network address, 10 per email (AppServiceProvider)
 
     // Protected auth routes
     Route::middleware('auth:sanctum')->group(function () {
