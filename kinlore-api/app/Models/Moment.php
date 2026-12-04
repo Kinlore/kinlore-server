@@ -145,19 +145,7 @@ class Moment extends Model
 
     protected function fileSizeFormatted(): Attribute
     {
-        return Attribute::make(get: function (): string {
-            $bytes = $this->file_size;
-
-            if ($bytes >= 1073741824) {
-                return number_format($bytes / 1073741824, 2).' GB';
-            } elseif ($bytes >= 1048576) {
-                return number_format($bytes / 1048576, 2).' MB';
-            } elseif ($bytes >= 1024) {
-                return number_format($bytes / 1024, 2).' KB';
-            }
-
-            return $bytes.' bytes';
-        });
+        return Attribute::make(get: fn (): string => Media::formatBytes($this->file_size));
     }
 
     protected function displayDate(): Attribute

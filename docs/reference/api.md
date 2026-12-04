@@ -124,7 +124,7 @@ Moment payload (REST and the inside of `data.moment`):
   - `moments.user_id` is set to the caller. Throttle: 60 per minute.
   - **Videos** are stored and the response returns at once with `video_status=processing`. A queued job makes the HLS stream and sets `ready` or `failed`. The client must not wait for processing.
   - **Allowed files:** JPEG, PNG, GIF, WebP, HEIC/HEIF, MP4, MOV, M4V, AVI, MKV and WebM, up to 500 MB.
-  - **Same file again:** a photo or video that the kid already has returns that moment with `200`, not a new one. The server compares the MD5 hash of the file (stored as `device_fingerprint`), so the same file from any member or phone counts. The same `device_asset_id` with the same file size counts too. A deleted moment does not count. A new upload of a video whose `video_status` is `failed` replaces the failed moment.
+  - **Same file again:** a photo or video that the kid already has returns that moment with `200`, not a new one. The server compares the MD5 hash of the file (stored as `device_fingerprint`), so the same file from any member or phone counts. The same `device_asset_id` with the same file size counts too. A deleted moment does not count. A new upload of a video whose `video_status` is `failed` replaces the failed moment. When the same file is still uploading in another request after 30 seconds, the answer is `503` with `This file is already uploading` and `Retry-After: 30`. Send the file again: the next answer is the saved moment.
   - **Storage failure:** `500` when the file cannot be stored. Nothing is kept, so the client may send it again.
   - **Duplicate check:** `GET /v1/kids/{kid}/moments/uploaded-identifiers` lists the files that are already uploaded. Videos whose `video_status` is `failed` are not listed, so the app uploads them again.
   - **Dates:** an `exif_date` with a time zone offset is stored in UTC.
@@ -198,7 +198,7 @@ The API trusts `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Port` and `
 
 The read-only web timeline reads its data from `/web/api/v1`. The routes reuse the controllers, the requests and the payloads of `/api/v1`, so every rule above applies to them too. See [Web timeline](/app/web-timeline) for the user side.
 
-- **Session.** A browser session cookie of the `web` guard. The member signs in on the web page `POST /login` (email and password, CSRF token, an optional `remember` box) and signs out with `POST /logout`. Sign-in shares the limiter of `POST /auth/login`: 5 tries per minute per IP address, counted together. A Bearer token does not work on `/web/api`.
+- **Session.** A browser session cookie of the `web` guard. The member signs in on the web page `POST /login` (email and password, CSRF token, an optional `remember` box) and signs out with `POST /logout`. Sign-in shares the limiter of `POST /auth/login`: 5 tries per minute per IP address and 10 per minute per email address, counted together. A Bearer token does not work on `/web/api`.
 - **GET only.** There is no write route under `/web/api`. A test (`tests/Feature`) lists every route under `web/api` and fails when one allows a method other than GET or HEAD. A POST, PUT, PATCH or DELETE gets `405`.
 - **CSRF.** GET requests need no CSRF token.
 - **Without a session** the answer is `401` JSON with the envelope. The web page `/timeline` sends a browser without a session to `/login` instead.

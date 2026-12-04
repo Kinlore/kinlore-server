@@ -8,7 +8,7 @@ Your server holds private photos of children. This page lists what Kinlore does 
 - **Invitations only.** Nobody can sign up without an invitation from the admin.
 - **The family name stays private.** Public pages and endpoints show `APP_NAME`, not the family name. A stranger who finds the address does not learn whose server it is.
 - **Sign-in tokens expire.** A sign-in on a phone stops working after 90 days without use.
-- **Rate limits.** The server limits sign-in tries, setup tries and invitation checks per network address. For example, sign-in allows 5 tries per minute.
+- **Rate limits.** The server limits sign-in tries, setup tries and invitation checks per network address. For example, sign-in allows 5 tries per minute per network address. Sign-in also allows only 10 tries per minute for one email address, so a forged address does not help.
 - **Checked file access.** Every photo goes through the API with a sign-in check. Video and export links are signed and expire: video links after 6 hours, export links after 24 hours.
 - **Permissions.** The admin can turn off downloads of original files for each family member.
 - **A read-only web timeline.** The web timeline cannot change data. See [Web sessions](#web-sessions).
@@ -23,7 +23,7 @@ A member who signs in to the [web timeline](/app/web-timeline) gets a **web sess
 - **The cookie.** The session cookie is `HttpOnly`, so scripts in the page cannot read it. It is `SameSite=Lax`, so other sites cannot send it with their forms. It is `Secure` when `APP_URL` starts with `https://`, so the browser sends it only over HTTPS.
 - **Read-only by construction.** The web timeline reads its data from `/web/api`. Only GET routes exist there. A test lists every route under `/web/api` and fails when one allows another method, so a write route cannot slip in. The app's API under `/api` accepts sign-in tokens only, not the session cookie.
 - **Same permissions.** A web session has the role and the permissions of the member. The **Download** button and the original files follow the download permission.
-- **Shared sign-in limit.** The web sign-in and the app sign-in count together: 5 tries per minute per network address.
+- **Shared sign-in limit.** The web sign-in and the app sign-in count together: 5 tries per minute per network address, and 10 tries per minute per email address.
 - **Checked on every request.** The server checks the session on each request, and ends it in these cases:
   - after 2 hours without use (`SESSION_LIFETIME`), or after 30 days with "Keep me signed in";
   - when the member signs out;

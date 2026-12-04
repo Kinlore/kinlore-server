@@ -35,7 +35,6 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
             'throw' => false,
             'report' => false,
         ],
@@ -55,7 +54,6 @@ return [
             'driver' => env('SEAWEEDFS_DRIVER', 's3'),
             // the S3 driver treats 'root' as a key prefix, so set it only for local storage
             'root' => env('SEAWEEDFS_DRIVER', 's3') === 'local' ? env('MEDIA_ROOT', storage_path('app/media')) : '',
-            'serve' => true,
             'key' => env('SEAWEEDFS_KEY'),
             'secret' => env('SEAWEEDFS_SECRET'),
             'region' => env('SEAWEEDFS_REGION', 'us-east-1'),

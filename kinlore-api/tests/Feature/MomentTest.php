@@ -11,8 +11,10 @@ use App\Models\Moment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -404,6 +406,22 @@ class MomentTest extends TestCase
 
         Sanctum::actingAs(User::factory()->family()->create());
         $this->get("/api/v1/moments/{$moment->id}/file/original")->assertOk();
+    }
+
+    public function test_the_same_file_uploading_in_another_request_answers_try_again_later(): void
+    {
+        $kid = Kid::factory()->create();
+        Sanctum::actingAs(User::factory()->create());
+        $file = UploadedFile::fake()->image('photo.jpg', 40, 30);
+        // The other request holds the lock; the 30-second wait passes on the fake clock
+        Cache::lock("upload:{$kid->id}:".md5_file($file->getRealPath()), 600)->get();
+        Sleep::fake(syncWithCarbon: true);
+
+        $this->postJson('/api/v1/moments', ['kid_id' => $kid->id, 'file' => $file])
+            ->assertStatus(503)->assertHeader('Retry-After', '30')->assertJsonPath('message', 'This file is already uploading');
+
+        $this->assertSame(0, Moment::count());
+        $this->assertSame(0, Media::count());
     }
 
     public function test_gif_and_webp_photos_and_m4v_videos_are_accepted(): void

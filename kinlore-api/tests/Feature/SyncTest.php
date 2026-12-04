@@ -8,6 +8,7 @@ use App\Enums\MomentType;
 use App\Models\Kid;
 use App\Models\Moment;
 use App\Models\User;
+use App\Support\FamilyTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
@@ -237,7 +238,7 @@ class SyncTest extends TestCase
     public function test_push_accepts_a_birth_date_of_tomorrow_but_not_later(): void
     {
         Sanctum::actingAs(User::factory()->create());
-        $kid = fn (string $id, int $days) => ['id' => $id, 'name' => 'Mia', 'date_of_birth' => Carbon::today('UTC')->addDays($days)->getTimestampMs()];
+        $kid = fn (string $id, int $days) => ['id' => $id, 'name' => 'Mia', 'date_of_birth' => FamilyTime::today()->addDays($days)->getTimestampMs()];
 
         $this->push(['created' => [$kid('0d6a1c2e-7777-4a2b-9c3d-000000000007', 1), $kid('0d6a1c2e-8888-4a2b-9c3d-000000000008', 2)]])
             ->assertJsonPath('data.kids_created.0.id', '0d6a1c2e-7777-4a2b-9c3d-000000000007')

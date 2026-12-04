@@ -106,7 +106,6 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
     Route::get('/moments/{moment}/file/{type}', [MomentController::class, 'serveFile'])
         ->where('type', 'original|medium|thumbnail')
         ->withoutMiddleware('throttle:api');
-    Route::get('/moments/{moment}/file-status', [MomentController::class, 'checkFileStatus']);
     Route::get('/moments/{moment}/playback', [MomentController::class, 'playback']);
 
     // Look-back: on this day, then and now

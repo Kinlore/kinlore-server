@@ -117,7 +117,7 @@ To end the web sign-ins of every member, use `--all` in place of the email addre
 ## Problems
 
 - **"The email or the password is not correct."**: check the email and the password. They are the same as in the app. If you forgot your password, ask the admin to set a new one.
-- **"Too Many Requests"** after a sign-in: the server allows 5 sign-in tries per minute from one network address. The app and the web count together. Wait one minute, then try again.
+- **"Too Many Requests"** after a sign-in: the server allows 5 sign-in tries per minute from one network address, and 10 per minute for one email address. The app and the web count together. Wait one minute, then try again.
 - **"Page Expired"** after you click **Sign in**: the sign-in page was open for too long. Load the page again, then sign in.
 - **You come back to the sign-in page after each sign-in.** Use the address that starts with `https://`. When the server address starts with `https://`, the browser keeps the sign-in only on that address, not on a plain `http://` address.
 - **The Download button does not show.** You do not have the permission to download original files. Ask the admin. Stories, milestones and growth records have no file, so they have no Download button.

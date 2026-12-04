@@ -181,19 +181,18 @@ class Media extends Model
 
     protected function fileSizeFormatted(): Attribute
     {
-        return Attribute::make(get: function (): string {
-            $bytes = $this->file_size;
+        return Attribute::make(get: fn (): string => self::formatBytes($this->file_size));
+    }
 
-            if ($bytes >= 1073741824) {
-                return number_format($bytes / 1073741824, 2).' GB';
-            } elseif ($bytes >= 1048576) {
-                return number_format($bytes / 1048576, 2).' MB';
-            } elseif ($bytes >= 1024) {
-                return number_format($bytes / 1024, 2).' KB';
-            }
-
-            return $bytes.' bytes';
-        });
+    // A null size (a moment without a file) gives " bytes", as the API always returned.
+    public static function formatBytes(?int $bytes): string
+    {
+        return match (true) {
+            $bytes >= 1073741824 => number_format($bytes / 1073741824, 2).' GB',
+            $bytes >= 1048576 => number_format($bytes / 1048576, 2).' MB',
+            $bytes >= 1024 => number_format($bytes / 1024, 2).' KB',
+            default => $bytes.' bytes',
+        };
     }
 
     // Raw storage paths, not signed URLs.
