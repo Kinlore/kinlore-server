@@ -20,8 +20,7 @@ class KidController extends Controller
     {
         $kids = Kid::withCount('moments')
             ->orderBy('created_at', 'asc')
-            ->get()
-            ->map(fn (Kid $kid): array => $kid->toArray());
+            ->get();
 
         return ApiResponse::success($kids);
     }
