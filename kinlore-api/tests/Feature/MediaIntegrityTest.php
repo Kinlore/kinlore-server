@@ -281,6 +281,24 @@ class MediaIntegrityTest extends TestCase
         Storage::disk('seaweedfs')->assertExists(dirname($media->file_path).'/hls/playlist.m3u8');
     }
 
+    public function test_failed_hdr_conversion_fails_the_video_and_logs_the_ffmpeg_output(): void
+    {
+        $media = $this->videoMediaWithMoment();
+        $this->fakeFfmpeg($media);
+        Process::fake([
+            '*ffprobe*' => Process::result(json_encode(['streams' => [['pix_fmt' => 'yuv420p10le', 'color_transfer' => 'arib-std-b67']]])),
+            '*ffmpeg*' => Process::result(errorOutput: 'zscale not found', exitCode: 1),
+        ]);
+        Log::spy();
+
+        app(MomentService::class)->processVideoMoment($media);
+
+        $this->assertSame(VideoStatus::Failed, $media->moments()->sole()->video_status);
+        Log::shouldHaveReceived('error')->withArgs(fn ($message, $context = []) => $message === 'MomentService: HDR to SDR conversion failed'
+            && str_contains($context['ffmpeg_output'], 'zscale not found'));
+        Process::assertRan(fn ($process) => is_array($process->command) && in_array('-vf', $process->command, true) && $process->timeout === 1700);
+    }
+
     // ffmpeg is not installed on every machine: the fake gives one frame and writes a one-file HLS stream.
     private function fakeFfmpeg(Media $media): void
     {

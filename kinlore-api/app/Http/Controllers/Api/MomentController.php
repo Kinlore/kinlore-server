@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\MomentType;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\CheckMomentFileStatusRequest;
 use App\Http\Requests\Api\DestroyMomentRequest;
 use App\Http\Requests\Api\IndexMomentRequest;
 use App\Http\Requests\Api\ServeMomentFileRequest;
@@ -19,6 +18,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\Kid;
 use App\Models\Moment;
 use App\Services\MomentService;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -92,6 +92,9 @@ class MomentController extends Controller
 
         } catch (\InvalidArgumentException $e) {
             return ApiResponse::error($e->getMessage(), 422);
+        } catch (LockTimeoutException) {
+            // 503, not a 4xx: the mobile app gives up for good on a 4xx, and the next try finds the saved moment
+            return ApiResponse::error('This file is already uploading', 503)->header('Retry-After', '30');
         } catch (\Exception $e) {
             Log::error('Moment creation failed: '.$e->getMessage());
 
@@ -308,14 +311,6 @@ class MomentController extends Controller
             'Cache-Control' => 'private, max-age=3600',
             'Access-Control-Allow-Origin' => '*',
         ]);
-    }
-
-    /**
-     * Diagnostic endpoint to check file status.
-     */
-    public function checkFileStatus(CheckMomentFileStatusRequest $request, Moment $moment): JsonResponse
-    {
-        return ApiResponse::success($this->momentService->checkFileStatus($moment));
     }
 
     /**

@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Kid;
 use App\Models\User;
+use App\Support\FamilyTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -94,12 +95,12 @@ class KidTest extends TestCase
         $kid = Kid::factory()->create(['user_id' => $user->id]);
 
         // tomorrow is today for a parent east of UTC
-        $this->postJson('/api/v1/kids', ['name' => 'Emma', 'date_of_birth' => now()->addDay()->format('Y-m-d')])->assertCreated();
-        $this->putJson("/api/v1/kids/{$kid->id}", ['date_of_birth' => now()->addDay()->format('Y-m-d')])->assertOk();
+        $this->postJson('/api/v1/kids', ['name' => 'Emma', 'date_of_birth' => FamilyTime::today()->addDay()->format('Y-m-d')])->assertCreated();
+        $this->putJson("/api/v1/kids/{$kid->id}", ['date_of_birth' => FamilyTime::today()->addDay()->format('Y-m-d')])->assertOk();
 
-        $this->postJson('/api/v1/kids', ['name' => 'Emma', 'date_of_birth' => now()->addDays(2)->format('Y-m-d')])
+        $this->postJson('/api/v1/kids', ['name' => 'Emma', 'date_of_birth' => FamilyTime::today()->addDays(2)->format('Y-m-d')])
             ->assertStatus(422)->assertJsonValidationErrors(['date_of_birth']);
-        $this->putJson("/api/v1/kids/{$kid->id}", ['date_of_birth' => now()->addDays(2)->format('Y-m-d')])
+        $this->putJson("/api/v1/kids/{$kid->id}", ['date_of_birth' => FamilyTime::today()->addDays(2)->format('Y-m-d')])
             ->assertStatus(422)->assertJsonValidationErrors(['date_of_birth']);
     }
 

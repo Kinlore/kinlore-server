@@ -974,6 +974,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          description: The same file is still uploading in another request. Send it again after the seconds in `Retry-After`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '422':
           $ref: '#/components/responses/ValidationFailed'
         '429':
@@ -1192,30 +1198,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-
-  /v1/moments/{moment}/file-status:
-    get:
-      tags: [Moments]
-      operationId: getMomentFileStatus
-      summary: Diagnostic - which stored files of a moment exist
-      description: Any signed-in user.
-      parameters:
-        - $ref: '#/components/parameters/MomentId'
-      responses:
-        '200':
-          description: File status
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - properties:
-                      data:
-                        $ref: '#/components/schemas/FileStatus'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '404':
-          $ref: '#/components/responses/NotFound'
 
   /v1/moments/{moment}/like:
     parameters:
@@ -2581,34 +2563,6 @@ components:
           type: [integer, 'null']
         filename:
           type: [string, 'null']
-
-    FileStatus:
-      type: object
-      required: [moment_id, moment_type, paths, exists]
-      properties:
-        moment_id:
-          type: string
-          format: uuid
-        moment_type:
-          $ref: '#/components/schemas/MomentType'
-        paths:
-          type: object
-          properties:
-            photoUrl:
-              type: [string, 'null']
-            mediumUrl:
-              type: [string, 'null']
-            thumbnailUrl:
-              type: [string, 'null']
-        exists:
-          type: object
-          properties:
-            photo:
-              type: boolean
-            medium:
-              type: boolean
-            thumbnail:
-              type: boolean
 
     Playback:
       type: object

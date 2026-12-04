@@ -17,6 +17,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
@@ -90,10 +91,36 @@ class MomentService
      */
     private function createMediaMoment(User $user, Kid $kid, UploadedFile $file, array $data, MomentType $type): array
     {
+        $fingerprint = $this->generateFingerprint($file);
+        // The search and the create are one step, so the same file sent twice at once makes one moment
+        ['moment' => $moment, 'media' => $media] = Cache::lock("upload:{$kid->id}:{$fingerprint}", 600)
+            ->block(30, fn () => $this->findOrStoreMediaMoment($user, $kid, $file, $data, $type, $fingerprint));
+        if (! $moment->wasRecentlyCreated) {
+            return ['moment' => $moment, 'media' => $media];
+        }
+
+        // A new upload of a video that failed before replaces the failed moment.
+        if (! empty($data['device_asset_id'])) {
+            $kid->moments()->where('device_asset_id', $data['device_asset_id'])
+                ->where('video_status', VideoStatus::Failed)->whereKeyNot($moment->id)
+                ->get()->each(fn (Moment $failed) => $this->deleteMoment($failed));
+        }
+
+        if ($type === MomentType::Video) {
+            ProcessVideoJob::dispatch($media->id);
+        }
+
+        return ['moment' => $moment, 'media' => $media];
+    }
+
+    /**
+     * @return array{moment: Moment, media: ?Media}
+     */
+    private function findOrStoreMediaMoment(User $user, Kid $kid, UploadedFile $file, array $data, MomentType $type, string $fingerprint): array
+    {
         // A file this child already has (same bytes, from any member or phone) or the same asset sent again
         // (a retry after a lost response) gets the moment it already made. A deleted moment does not count.
         // A failed video is left out, so the phone can send it again (see getUploadedIdentifiers).
-        $fingerprint = $this->generateFingerprint($file);
         $existing = $kid->moments()
             ->whereIn('moment_type', [MomentType::Photo, MomentType::Video])
             ->where(fn ($q) => $q->where('device_fingerprint', $fingerprint)
@@ -167,17 +194,6 @@ class MomentService
             $media?->forceDelete();
             $this->storage->disk()->deleteDirectory($basePath);
             throw $e;
-        }
-
-        // A new upload of a video that failed before replaces the failed moment.
-        if (! empty($data['device_asset_id'])) {
-            $kid->moments()->where('device_asset_id', $data['device_asset_id'])
-                ->where('video_status', VideoStatus::Failed)->whereKeyNot($moment->id)
-                ->get()->each(fn (Moment $failed) => $this->deleteMoment($failed));
-        }
-
-        if ($type === MomentType::Video) {
-            ProcessVideoJob::dispatch($media->id);
         }
 
         return ['moment' => $moment, 'media' => $media];
@@ -511,11 +527,11 @@ class MomentService
             $ffprobeBinary = config('laravel-ffmpeg.ffprobe.binaries', '/usr/bin/ffprobe');
 
             // Run ffprobe to get video stream info
-            $command = escapeshellcmd($ffprobeBinary).' -v quiet -select_streams v:0 -show_entries stream=pix_fmt,color_transfer,color_primaries,bits_per_raw_sample -of json '.escapeshellarg($fullPath);
-
-            $output = shell_exec($command);
-            // shell_exec gives null or false when ffprobe prints nothing
-            $data = json_decode((string) $output, true);
+            $result = Process::timeout(60)->run([
+                $ffprobeBinary, '-v', 'quiet', '-select_streams', 'v:0',
+                '-show_entries', 'stream=pix_fmt,color_transfer,color_primaries,bits_per_raw_sample', '-of', 'json', $fullPath,
+            ]);
+            $data = $result->successful() ? json_decode($result->output(), true) : null;
 
             if (! $data || empty($data['streams'][0])) {
                 Log::debug('MomentService: Could not parse ffprobe output, assuming SDR');
@@ -592,13 +608,15 @@ class MomentService
 
         // HDR to SDR conversion command with proper tone mapping
         // Uses zscale for color space conversion and hable tonemap for HDR->SDR
-        $command = escapeshellcmd($ffmpegBinary).' -y -i '.escapeshellarg($fullInputPath).
-            ' -vf "scale=-2:\'min(720,ih)\',zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p"'.
-            ' -c:v libx264 -preset veryfast -crf 18'.
-            ' -c:a aac -b:a 128k'.
-            ' -color_primaries bt709 -color_trc bt709 -colorspace bt709'.
-            ' -movflags +faststart'.
-            ' '.escapeshellarg($fullOutputPath).' 2>&1';
+        $command = [
+            $ffmpegBinary, '-y', '-i', $fullInputPath,
+            '-vf', "scale=-2:'min(720,ih)',zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p",
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18',
+            '-c:a', 'aac', '-b:a', '128k',
+            '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+            '-movflags', '+faststart',
+            $fullOutputPath,
+        ];
 
         Log::info('MomentService: Starting HDR to SDR conversion', [
             'media_id' => $media->id,
@@ -606,16 +624,11 @@ class MomentService
             'output' => $outputPath,
         ]);
 
-        $output = shell_exec($command);
-
-        // Check if output file was created
-        if (! file_exists($fullOutputPath)) {
-            Log::error('MomentService: HDR to SDR conversion failed', [
-                'media_id' => $media->id,
-                'ffmpeg_output' => $output,
-            ]);
-            throw new \RuntimeException('HDR to SDR conversion failed');
-        }
+        // The job timeout is 1800 seconds
+        Process::timeout(1700)->run($command)->throw(fn ($result) => Log::error('MomentService: HDR to SDR conversion failed', [
+            'media_id' => $media->id,
+            'ffmpeg_output' => $result->output().$result->errorOutput(),
+        ]));
 
         $outputSize = filesize($fullOutputPath);
         Log::info('MomentService: HDR to SDR conversion completed', [
@@ -780,25 +793,29 @@ class MomentService
 
         $path = $pathMap[$type];
 
-        if (empty($path) || ! $this->storage->exists($path)) {
+        if (empty($path)) {
             throw new \RuntimeException('File not found');
         }
-
-        $size = $this->storage->size($path);
 
         // An original can be a video larger than PHP memory, so it goes out as a stream.
         // The caller opens it, from byte $start to $end, once it knows which part of the file to send.
         if ($type === 'original') {
+            if (! $this->storage->exists($path)) {
+                throw new \RuntimeException('File not found');
+            }
+
             return [
                 'open' => fn (int $start = 0, ?int $end = null): mixed => $this->storage->readStream($path, $start, $end),
-                'size' => $size,
+                'size' => $this->storage->size($path),
                 'mime_type' => $moment->mime_type ?? 'application/octet-stream',
             ];
         }
 
+        $content = $this->storage->get($path) ?? throw new \RuntimeException('File not found');
+
         return [
-            'content' => $this->storage->get($path),
-            'size' => $size,
+            'content' => $content,
+            'size' => strlen($content),
             'mime_type' => $type === 'hls' ? self::hlsMimeType($path) : 'image/jpeg',
         ];
     }
@@ -817,13 +834,11 @@ class MomentService
         $hlsDir = dirname($hlsUrl);
         $filePath = "{$hlsDir}/{$filename}";
 
-        if (! $this->storage->exists($filePath)) {
-            throw new \RuntimeException("HLS file not found: {$filename}");
-        }
+        $content = $this->storage->get($filePath) ?? throw new \RuntimeException("HLS file not found: {$filename}");
 
         return [
-            'content' => $this->storage->get($filePath),
-            'size' => $this->storage->size($filePath),
+            'content' => $content,
+            'size' => strlen($content),
             'mime_type' => self::hlsMimeType($filename),
         ];
     }
@@ -856,25 +871,6 @@ class MomentService
         $file = $filename === null ? $this->serveFile($moment, 'hls') : $this->serveHlsFile($moment, $filename);
 
         return $this->storage->signPlaylist($file, 'moments.hls.file', ['moment' => $moment->id], $expires);
-    }
-
-    // Diagnostic
-    public function checkFileStatus(Moment $moment): array
-    {
-        $photoUrl = $moment->getRawOriginal('photo_url');
-        $mediumUrl = $moment->getRawOriginal('medium_url');
-        $thumbnailUrl = $moment->getRawOriginal('thumbnail_url');
-
-        return [
-            'moment_id' => $moment->id,
-            'moment_type' => $moment->moment_type,
-            'paths' => compact('photoUrl', 'mediumUrl', 'thumbnailUrl'),
-            'exists' => [
-                'photo' => $photoUrl ? $this->storage->exists($photoUrl) : false,
-                'medium' => $mediumUrl ? $this->storage->exists($mediumUrl) : false,
-                'thumbnail' => $thumbnailUrl ? $this->storage->exists($thumbnailUrl) : false,
-            ],
-        ];
     }
 
     // For duplicate detection on the device

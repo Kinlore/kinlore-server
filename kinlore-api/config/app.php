@@ -57,6 +57,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Reverse proxies whose X-Forwarded-* headers are trusted, so signed links use https.
+    // Default: private networks (Docker bridge, LAN). TRUSTED_PROXIES=* or a list of IPs changes it.
+    'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'),
+
     // Required for the first registration when set (docs/reference/api.md section 3)
     'setup_token' => env('SETUP_TOKEN'),
 

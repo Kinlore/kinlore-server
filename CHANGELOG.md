@@ -37,9 +37,16 @@ The version numbers are explained in "Project status" in the [README](README.md)
 ### Removed
 
 - `SANCTUM_STATEFUL_DOMAINS` is no longer set in `docker-compose.yml`. It has no effect.
+- `GET /v1/moments/{moment}/file-status`. It was a debugging route that no app used, and it showed internal storage paths.
 
 ### Fixed
 
+- Sign-in is also limited to 10 tries per minute per email address, in addition to 5 per network address. Where the server trusts a proxy header (`TRUSTED_PROXIES`), a client could send a new address on each try and so guess passwords without a limit.
+- The same photo or video sent twice at the same moment (for example a retry while the first upload is still saving) now gives one moment, not two. The second request waits for the first. After 30 seconds it gets `503` "This file is already uploading" with `Retry-After: 30`, and the app tries again.
+- Host install: `TRUSTED_PROXIES` in `kinlore-api/.env` was ignored, and the server always trusted all private networks. The setting now works. See the upgrade notes.
+- The server no longer registers two unused routes for signed file links (`/storage/{path}`, and `/kinlore/{path}` on a host install).
+- A failed HDR video conversion is now detected by the exit code of ffmpeg, and its output is logged.
+- Thumbnails, medium images and video segments are read from storage in one call instead of three.
 - Docker: a configuration cache in the build folder (`kinlore-api/bootstrap/cache/config.php`) is no longer copied into the image, and every start removes an old cache before it reads the environment. An old cache could keep an old `APP_URL` through `git pull` and a rebuild. The server prints its public address at start.
 - Invitation links, the invite page and the setup address no longer use a placeholder `APP_URL`. When `APP_URL` is empty, `localhost`, `127.0.0.1`, `::1`, `0.0.0.0` or a host under `example.com`, `example.org` or `example.net`, the server uses the address of the request. A real `APP_URL` is still used as before.
 - `POST /v1/invitations` returns `public_url_configured` (bool), so the app can tell the admin to set `APP_URL`. `GET /health/detailed` has a `public_url` check, and `php artisan kinlore:setup-token` prints a warning.
@@ -49,6 +56,7 @@ The version numbers are explained in "Project status" in the [README](README.md)
 
 - **Docker and host install:** after the update, run `php artisan kinlore:media-dimensions` once. It fills the size of the photos and videos that you already have. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
 - **Docker:** nothing to do; the certificates stay. If you mounted `fpm-small.conf`, remove the mount and set `KINLORE_PHP_THREADS=4` instead.
+- **Host install:** `TRUSTED_PROXIES` in `kinlore-api/.env` now works. With `TRUSTED_PROXIES=127.0.0.1` from `env.example`, the server trusts only a reverse proxy on the same machine. If your proxy runs on another machine, set its address before the update, or links start with `http://`. See [Trusted proxies](docs/self-hosting/https-and-reverse-proxy.md#trusted-proxies).
 - **Host install:** remove PHP 8.5 from the old package source and Caddy, then install FrankenPHP and set it up. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
 - **Host install:** install Node.js (`sudo apt install -y nodejs npm`, version 20.19 or newer), and run `sudo npm ci && sudo npm run build` in `kinlore-api` at each update, before the `artisan` cache commands. See [Updating](docs/self-hosting/updating.md#from-1-5-to-1-6).
 

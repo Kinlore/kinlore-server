@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Models\Invitation;
 use App\Models\Kid;
+use App\Models\Media;
 use App\Models\Moment;
 use App\Models\User;
 use App\Support\PublicUrl;
@@ -260,20 +261,10 @@ class AuthService
             'kids_count' => Kid::count(),
             'moments_count' => Moment::count(),
             'my_moments_count' => $user->uploadedMoments()->count(),
-            'storage_used' => $this->formatBytes($storageBytesUsed),
+            'storage_used' => Media::formatBytes($storageBytesUsed),
             'storage_bytes_used' => $storageBytesUsed,
             'storage_bytes_available' => (int) disk_free_space(storage_path()),
         ];
-    }
-
-    private function formatBytes(int $bytes): string
-    {
-        return match (true) {
-            $bytes >= 1073741824 => number_format($bytes / 1073741824, 2).' GB',
-            $bytes >= 1048576 => number_format($bytes / 1048576, 2).' MB',
-            $bytes >= 1024 => number_format($bytes / 1024, 2).' KB',
-            default => $bytes.' bytes',
-        };
     }
 
     public function getSessions(User $user): Collection

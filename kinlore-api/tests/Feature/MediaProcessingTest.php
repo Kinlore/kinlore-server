@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\MomentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -43,7 +44,7 @@ class MediaProcessingTest extends TestCase
 
     public function test_heic_photo_keeps_its_original_and_gets_jpeg_previews(): void
     {
-        if (trim((string) shell_exec('command -v heif-dec')) === '') {
+        if (Process::run(['which', 'heif-dec'])->failed()) {
             $this->markTestSkipped('heif-dec (libheif) is not installed');
         }
         $user = User::factory()->create();

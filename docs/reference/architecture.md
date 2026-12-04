@@ -106,7 +106,7 @@ Times in sync payloads are milliseconds since the epoch. The full rules are in [
 | `kinlore-api/app/Http/Controllers/Api` | API controllers |
 | `kinlore-api/app/Http/Controllers` | Setup page and invitation page |
 | `kinlore-api/app/Http/Requests` | Input validation |
-| `kinlore-api/app/Services` | Application logic: moments, sync, kids, interactions, file storage |
+| `kinlore-api/app/Services` | Application logic: moments, sync, interactions, file storage |
 | `kinlore-api/app/Jobs` | Queue jobs: `ProcessVideoJob`, `BuildExportJob` |
 | `kinlore-api/app/Models`, `app/Policies`, `app/Enums` | Models, access rules, fixed value sets |
 | `kinlore-api/app/Console/Commands` | `kinlore:reset-password`, `kinlore:setup-token`, `seaweedfs:test` |
